@@ -1,33 +1,39 @@
 from mlx import Mlx
 
-mlx = Mlx()
+def main():
+    mlx = Mlx()
+    mlx_ptr = mlx.mlx_init()
 
-# mlx_ptr = mlx.mlx_init()
+    mlx_window = mlx.mlx_new_window(
+        mlx_ptr,
+        500,
+        300,
+        'My First MLX Project'
+    )
 
-# wind_ptr = mlx.mlx_new_window(
-#     mlx_ptr,
-#     800,
-#     600,
-#     'my first window'
-# )
+    # Draw a white square
+    for y in range(50, 70):
+        for x in range(50, 70):
+            mlx.mlx_pixel_put(
+                mlx_ptr,
+                mlx_window,
+                x,
+                y,
+                0xFFFFFFFF
+            )
 
-# mlx.mlx_string_put(
-#     mlx_ptr,
-#     wind_ptr,
-#     50,
-#     50,
-#     0xFFFFFF,
-#     'Hello from MinilibX'
+    def close_window(mlx, mlx_ptr, win_ptr):
+        mlx.mlx_destroy_window(mlx_ptr, win_ptr)
+        mlx.mlx_loop_exit(mlx_ptr)
+        mlx.mlx_release(mlx_ptr)
 
-# )
+    def on_close(param):
+        close_window(mlx, mlx_ptr, mlx_window)
+        return 0
 
-# mlx.mlx_pixel_put(mlx_ptr, wind_ptr, 100, 100, 0xFF0000)
-# mlx.mlx_pixel_put(mlx_ptr, wind_ptr, 101, 100, 0x00FF00)
-# mlx.mlx_pixel_put(mlx_ptr, wind_ptr, 102, 100, 0x0000FF)
-
-# mlx.mlx_loop(mlx_ptr)
-
-# mlx.mlx_loop_exit(mlx_ptr)
+    mlx.mlx_hook(mlx_window, 33, 0, on_close, None)
+    mlx.mlx_loop(mlx_ptr)
 
 if __name__ == "__main__":
-    print(dir(mlx))
+    main()
+ 

@@ -9,6 +9,7 @@
     # this folder where we work with graph interface
 ├── interface
 │   ├── __init__.py # for imports
+    |__ colors.py # here are macro definitions for colors
 │   └── interface.py
 
     # if we see a problem in a code of each other we rite it here 
