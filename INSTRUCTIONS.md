@@ -78,16 +78,110 @@ Please read this documentation, this is to create a
 https://harm-smits.github.io/42docs/libs/minilibx/introduction.html?utm_source=chatgpt.com
 
 
-if u do:
+here, if u ask AI, t will help u to go one by one
 
-from mlx import Mlx
 
-mlx = Mlx()
+Block 1 — Introduction to MiniLibX
+Completed
 
-the mlx will be main object to work with
+    What is MiniLibX?
 
-with doing:
+    How MiniLibX works.
 
-print( dir(mlx) )
+    Installing and importing MLX.
 
-u can see all its methods and attributes
+    Understanding the basic structure of an MLX program.
+
+    Block 2 — Creating a Window
+    Completed
+
+    mlx_init()
+
+    mlx_new_window()
+
+    Understanding MLX pointers.
+
+    Window dimensions and title.
+
+    Basic program execution.
+
+    Block 3 — Drawing Pixels and Shapes
+    In progress
+
+    mlx_pixel_put()
+
+    Understanding coordinates (X, Y).
+
+    Understanding hexadecimal colors.
+
+    Drawing pixels using loops.
+
+    Drawing squares and rectangles.
+
+    Creating reusable drawing functions.
+
+    Understanding window destruction and cleanup.
+
+    Block 4 — Events and Keyboard Input
+
+    Understanding the event system.
+
+    mlx_hook()
+
+    Keyboard events.
+
+    Mouse events.
+
+    Window close events.
+
+    Event loop with mlx_loop().
+
+    Block 5 — Images and Image Buffers
+
+    mlx_new_image()
+
+    mlx_get_data_addr()
+
+    Understanding bits per pixel.
+
+    Understanding line length and endian.
+
+    Writing pixels directly into image memory.
+
+    mlx_put_image_to_window().
+
+    Block 6 — Movement and Interaction
+
+    Moving objects with keyboard input.
+
+    Updating coordinates.
+
+    Redrawing the screen.
+
+    Understanding animation.
+
+    Managing game state.
+
+    Block 7 — Rendering and Optimization
+
+    Rendering loops.
+
+    Double buffering.
+
+    Avoiding unnecessary redraws.
+
+    Handling image memory correctly.
+
+    Organizing rendering functions.
+
+    Block 8 — Final Mini Project
+
+    Combining everything.
+
+    Building a small graphical application.
+
+    Handling input and events.
+
+    Rendering objects.
+
+    Cleaning up resources properly.
