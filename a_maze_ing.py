@@ -16,7 +16,6 @@ def main():
     
     run(config, matrix.grid)
 
-
 if __name__ == "__main__":
 
     main()
