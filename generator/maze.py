@@ -1,16 +1,17 @@
 from mlx import Mlx
+from utils.colors import Colors
 
 class Cell():
-    North = 0
-    East = 0
-    South = 0
-    West = 0
+    walls = 15
     cords: tuple[int] = (0, 0)
+    is_pattern = 0
+
 
 
 class MazeGenerator():
     def __init__(self, config: dict):
         self.config = config
+        self.interface= self.Interface(self)
 
     @property
     def grid(self):
@@ -23,12 +24,202 @@ class MazeGenerator():
                 obj.cords = cords
                 row.append(obj)
             matrix.append(row)
+        
+        return self.fit_42(self.config, matrix)
+
+    @staticmethod
+    def fit_42(config: dict, matrix: list):
+        if config['WIDTH'] >= 9 and config['HEIGHT'] >= 7:
+            x = config['WIDTH'] // 2
+            y = config['HEIGHT'] // 2
+
+            for row in matrix:
+                for cell in row:
+                    cell_x, cell_y = cell.cords
+                    if cell_y == y - 2 and ((cell_x == x - 3) or (cell_x > x and cell_x <= x + 3)):
+                        cell.is_pattern = 1
+                    elif cell_y == y - 1 and ((cell_x == x - 3) or (cell_x == x + 3)):
+                        cell.is_pattern = 1
+                    elif cell_y == y and (cell_x >= x - 3 and cell_x <= x + 3) and cell_x != x:
+                        cell.is_pattern = 1
+                    elif cell_y == y + 1 and ((cell_x == x - 1) or (cell_x == x + 1)):
+                        cell.is_pattern = 1
+                    elif cell_y == y + 2 and ((cell_x == x -1) or (cell_x >= x + 1 and cell_x <= x + 3)):
+                        cell.is_pattern = 1
         return matrix
 
 
-    def show(self):
-        print(self.config)
+    def prim(self):
+        pass
+    
+    def dfs(self):
+        pass
 
+    class Interface():
+        def __init__(self, maze):
+            self.maze = maze
+
+
+        def compute_layout(self) -> dict:
+            config: dict = self.maze.config
+            layout = {
+                'maze_w': 0,
+                'maze_h': 0,
+                'win_w': 0,
+                'win_h': 0,
+                'offset_x': 10,
+                'offset_y': 10,
+                'cell_size': 40,
+                'wall_px': 5,
+            }
+
+            layout['maze_w'] = config['WIDTH'] * (
+                layout['cell_size'] + layout['wall_px']
+                ) + layout['wall_px']
+            layout['maze_h'] = config['HEIGHT'] * (
+                layout['cell_size'] + layout['wall_px']
+                ) + layout['wall_px']
+
+            layout['win_w'] = max(800, layout['maze_w'] + layout['offset_x']) + 20
+
+            layout['win_h'] = max(600, layout['maze_h'] + layout['offset_y']) + 70
+
+            layout['offset_x'] = (layout['win_w'] - layout['maze_w']) // 2
+            layout['offset_y'] =  (layout['win_h'] - layout['maze_h']) // 2
+
+            return layout
+        
+        @staticmethod
+        def draw_rectangle(mlx, mlx_ptr, mlx_window, x, y, width, height, color):
+            for py in range(y, y + height):
+                for px in range(x, x + width):
+                    mlx.mlx_pixel_put(
+                        mlx_ptr,
+                        mlx_window,
+                        px,
+                        py,
+                        color
+                    )
+
+
+        def draw_menu(self, window: dict, layout: dict, matrix: list):
+            window['mlx'].mlx_string_put(
+                window['mlx_ptr'],
+                window['window_ptr'],
+                20,
+                layout['win_h'] - 35,
+                Colors.WHITE.value,
+                '1: regenerate   |   2: path  |   3: color  |  4: quit'
+            )
+
+
+        def create_window_and_context(self, layout: dict) -> dict:
+            window = {}
+
+            window['mlx'] = Mlx()
+            window['mlx_ptr'] = window['mlx'].mlx_init()
+            window['window_ptr'] = window['mlx'].mlx_new_window(
+                window['mlx_ptr'],
+                layout['win_w'],
+                layout['win_h'],
+                "A-maze-ing"
+            )
+            return window
+
+
+        def draw_maze(self, window: dict, layout: dict, matrix: list):
+            x_cursor = layout['offset_x'] + layout['wall_px']
+            y_cursor = layout['offset_y'] + layout['wall_px']
+            for cols in matrix:
+                for row in cols:
+                    self.draw_rectangle(
+                        window['mlx'],
+                        window['mlx_ptr'],
+                        window['window_ptr'],
+                        x_cursor,
+                        y_cursor,
+                        layout['cell_size'],
+                        layout['cell_size'],
+                        Colors.RED.value if row.is_pattern else Colors.BLACK.value)
+                    x_cursor += (layout['wall_px'] + layout['cell_size'])
+                y_cursor += layout['wall_px'] + layout['cell_size']
+                x_cursor = layout['offset_x'] + layout['wall_px']
+
+        @staticmethod
+        def draw_menu(window: dict, layout: dict, matrix: list):
+            window['mlx'].mlx_string_put(
+                window['mlx_ptr'],
+                window['window_ptr'],
+                20,
+                layout['win_h'] - 35,
+                Colors.WHITE.value,
+                '1: regenerate   |   2: path  |   3: color  |  4: quit'
+            )
+
+
+
+        def draw_scene(self, window: dict, layout: dict, matrix: list) -> None:
+            self.draw_rectangle(
+                window['mlx'],
+                window['mlx_ptr'],
+                window['window_ptr'],
+                0,
+                0,
+                layout['win_w'],
+                layout['win_h'],
+                Colors.FOREST_GREEN.value)
+
+            self.draw_rectangle(
+                window['mlx'],
+                window['mlx_ptr'],
+                window['window_ptr'],
+                layout['offset_x'],
+                layout['offset_y'],
+                layout['maze_w'],
+                layout['maze_h'],
+                Colors.WHITE.value)
+            
+            self.draw_maze(window, layout, matrix)
+
+            self.draw_menu(window, layout, matrix)
+
+
+
+        def handle_command(self, command: int, window: dict) -> int:
+            if command == 49:
+                pass
+
+
+        def close_app(self, window: dict) -> int:
+            def close_window(mlx, mlx_ptr, win_ptr):
+                mlx.mlx_destroy_window(mlx_ptr, win_ptr)
+                mlx.mlx_loop_exit(mlx_ptr)
+                mlx.mlx_release(mlx_ptr)
+
+
+            def on_close(param):
+                close_window(window['mlx'], window['mlx_ptr'], window['window_ptr'])
+                return 0
+
+            window['mlx'].mlx_hook(window['window_ptr'], 33, 0, on_close, None)
+
+        def run(self) -> None:
+            config = self.maze.config
+            matrix = self.maze.grid
+
+
+            layout = self.compute_layout()
+
+            window = self.create_window_and_context(layout)
+
+
+            window['mlx'].mlx_hook(window['window_ptr'], 2, 1, self.handle_command, None)
+
+            self.draw_scene(window, layout, matrix)
+
+            self.close_app(window)
+            
+            window['mlx'].mlx_loop(window['mlx_ptr'])
 
 
 

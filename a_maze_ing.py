@@ -1,10 +1,9 @@
 import sys
 from generator.maze import MazeGenerator
-from interface import run
 
 config: dict = {
-    'WIDTH': 5,
-    'HEIGHT': 5,
+    'WIDTH': 10,
+    'HEIGHT': 10,
     'ENTRY': 0.0,
     'EXIT': 19.14,
     'OUTPUT_FILE': 'maze.txt',
@@ -12,12 +11,10 @@ config: dict = {
 }
 
 def main():
-    matrix = MazeGenerator(config)
+    maze = MazeGenerator(config)
     
-    run(config, matrix.grid)
+    maze.interface.run()
 
 if __name__ == "__main__":
 
     main()
-
-
