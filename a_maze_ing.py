@@ -1,21 +1,23 @@
 import sys
+
 from generator.maze import MazeGenerator
+from parse.parse_and_validate import parse_config
+from utils.errors import ConfigError
 
-config: dict = {
-    'WIDTH': 10,
-    'HEIGHT': 10,
-    'ENTRY': 0.0,
-    'EXIT': 19.14,
-    'OUTPUT_FILE': 'maze.txt',
-    'PERFECT': True,
-    'SEED': 11
-}
 
-def main():
+def main() -> None:
+    """Read the config file given as argument, then build and show the maze."""
+    if len(sys.argv) != 2:
+        print("Usage: python3 a_maze_ing.py config.txt", file=sys.stderr)
+        sys.exit(1)
+    try:
+        config = parse_config(sys.argv[1])
+    except ConfigError as error:
+        print(f"Error in {sys.argv[1]}:\n{error}", file=sys.stderr)
+        sys.exit(1)
     maze = MazeGenerator(config)
-    
     maze.interface.run()
 
-if __name__ == "__main__":
 
+if __name__ == "__main__":
     main()
