@@ -1,17 +1,21 @@
 from mlx import Mlx
 from utils.colors import Colors
+import random
 
 class Cell():
     walls = 15
     cords: tuple[int] = (0, 0)
     is_pattern = 0
+    is_visited = 0
+    is_frontier = 0
 
 
 
 class MazeGenerator():
     def __init__(self, config: dict):
         self.config = config
-        self.interface= self.Interface(self)
+        self.interface = self.Interface(self)
+        self.solution = []
 
     @property
     def grid(self):
@@ -49,9 +53,41 @@ class MazeGenerator():
         return matrix
 
 
+
+    @staticmethod
+    def def_frontiers(node) -> list:
+        frontier = []
+        x, y = node.cords
+
+        frontier.append()
+
+
+
+    @staticmethod
+    def mark_visited(matrix, cords):
+        cord_x, cord_y = cords
+        for col in matrix:
+            for row in col:
+                x, y = row.cords
+                if x == cord_x and y == cord_y:
+                    row.is_visited = 1
+
+
     def prim(self):
-        pass
-    
+        matrix = self.grid
+        start = random.choice(matrix)
+        start = random.choice(start)
+        
+        self.mark_visited(matrix, start.cords)
+        # frontier = self.def_frontiers(start, matrix)
+
+        print(start.is_visited)
+
+
+
+
+
+
     def dfs(self):
         pass
 
@@ -185,11 +221,12 @@ class MazeGenerator():
 
 
 
-        def handle_command(self, command: int, window: dict) -> int:
+        def handle_command(self, command: int, context: dict) -> int:
             if command == 49:
-                pass
-
-
+                context['matrix'] = self.maze.prim()
+                # self.draw_scene(context['window'], context['layout'], context['matrix'])
+  
+        
         def close_app(self, window: dict) -> int:
             def close_window(mlx, mlx_ptr, win_ptr):
                 mlx.mlx_destroy_window(mlx_ptr, win_ptr)
@@ -204,16 +241,19 @@ class MazeGenerator():
             window['mlx'].mlx_hook(window['window_ptr'], 33, 0, on_close, None)
 
         def run(self) -> None:
+            context = {}
             config = self.maze.config
             matrix = self.maze.grid
 
-
             layout = self.compute_layout()
-
             window = self.create_window_and_context(layout)
+            context = {
+                'window': window,
+                'layout': layout,
+                'matrix': matrix
+            }    
 
-
-            window['mlx'].mlx_hook(window['window_ptr'], 2, 1, self.handle_command, None)
+            window['mlx'].mlx_hook(window['window_ptr'], 2, 1, self.handle_command, context)
 
             self.draw_scene(window, layout, matrix)
 

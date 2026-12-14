@@ -7,7 +7,8 @@ config: dict = {
     'ENTRY': 0.0,
     'EXIT': 19.14,
     'OUTPUT_FILE': 'maze.txt',
-    'PERFECT': True
+    'PERFECT': True,
+    'SEED': 11
 }
 
 def main():

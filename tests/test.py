@@ -1,90 +1,66 @@
-from mlx import Mlx
+PRIM_MAZE(rows, cols, seed):
 
+    rng = INITIALIZE_RANDOM_GENERATOR(seed)
 
-def draw_square(mlx, mlx_ptr, mlx_window, x, y, size, color):
-    for py in range(y, y + size):
-        for px in range(x, x + size):
-            mlx.mlx_pixel_put(
-                mlx_ptr,
-                mlx_window,
-                px,
-                py,
-                color
+    Initialize all cells as unvisited
+    Initialize all walls as present
+
+    start = RANDOM_CELL(rng, rows, cols)
+
+    Mark start as visited
+
+    frontier = unvisited neighbors of start
+
+    WHILE frontier is not empty:
+
+        index = RANDOM_INTEGER(rng, 0, frontier.size - 1)
+
+        current = frontier[index]
+
+        Remove current from frontier
+
+        visitedNeighbors = get visited neighbors(current)
+
+        IF visitedNeighbors is not empty:
+
+            index = RANDOM_INTEGER(
+                rng, 0, visitedNeighbors.size - 1
             )
 
-def draw_rectangle(mlx, mlx_ptr, mlx_window, x, y, width, height, color):
-    for py in range(y, y + height):
-        for px in range(x, x + width):
-            mlx.mlx_pixel_put(
-                mlx_ptr,
-                mlx_window,
-                px,
-                py,
-                color
-            )
+            neighbor = visitedNeighbors[index]
+
+            Remove wall between current and neighbor
+
+            Mark current as visited
+
+            Add unvisited neighbors of current to frontier
+
+    RETURN maze
 
 
-def main():
-    mlx = Mlx()
-    mlx_ptr = mlx.mlx_init()
+    # Prim(Graph):
+#     Choose a starting vertex
+#     Add it to the MST
 
-    mlx_window = mlx.mlx_new_window(
-        mlx_ptr,
-        1000,
-        800,
-        "My First MLX Project"
-    )
+#     while not all vertices are visited:
 
+#         Find the minimum-weight edge
+#         connecting a visited vertex
+#         to an unvisited vertex
 
-    mlx.mlx_string_put(
-        mlx_ptr,
-        mlx_window,
-        220,
-        750,
-        0x00FFFFFF,
-        '1: regenerate      2: path     3: color    4: quit'
-    )
+#         Add that edge to the MST
+#         Mark the new vertex as visited
 
+#     return MST
 
-
-    def close_window(mlx, mlx_ptr, win_ptr):
-        mlx.mlx_destroy_window(mlx_ptr, win_ptr)
-        mlx.mlx_loop_exit(mlx_ptr)
-        mlx.mlx_release(mlx_ptr)
-
-    def on_close(param):
-        close_window(mlx, mlx_ptr, mlx_window)
-        return 0
-
-    draw_square(mlx, mlx_ptr, mlx_window, 50, 50, 10, 0x00FFFFFFFF)
-    draw_rectangle(mlx, mlx_ptr, mlx_window, 20, 20, 5, 200, 0xFFFFFFFF)
-
-    def do_command(mlx, mlx_ptr, mlx_window, x, y, text):
-        mlx.mlx_string_put(mlx_ptr, mlx_window, x, y, 0x00FFFFFF, text)
-
-    def on_key_press(keycode, param):
-        if keycode == 119:  # W
-            do_command(mlx, mlx_ptr, mlx_window, 250, 100, "Move up")
-        elif keycode == 115:  # S
-            do_command(mlx, mlx_ptr, mlx_window, 250, 350, "Move down")
-
-        elif keycode == 97:  # A
-            do_command(mlx, mlx_ptr, mlx_window, 100, 200, "Move left")
-
-        elif keycode == 100:  # D
-            do_command(mlx, mlx_ptr, mlx_window, 400, 200, "Move right")
-
-
-
-    def on_key_release(keycode, param):
-        if keycode == 65307:
-            mlx.mlx_string_put(mlx_ptr, mlx_window, 50, 50, 0x00FFFFFF, "Escape pressed")
-
-    mlx.mlx_hook(mlx_window, 33, 0, on_close, None)
-    mlx.mlx_hook(mlx_window, 2, 1, on_key_press, None)
-    mlx.mlx_hook(mlx_window, 3, 2, on_key_release, None)
-    mlx.mlx_loop(mlx_ptr)
-
-if __name__ == "__main__":
-    main()
- 
+    # def prim(self):
+    #     matrix = []
+    #     for y in range(self.config['HEIGHT']):
+    #         row = []
+    #         for  x in range(self.config['WIDTH']):
+    #             cords = (x, y)
+    #             obj = Cell()
+    #             obj.cords = cords
+    #             row.append(obj)
+    #         matrix.append(row)
+    #     return matrix
