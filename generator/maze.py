@@ -2,6 +2,16 @@ from mlx import Mlx
 from utils.colors import Colors
 import random
 
+# direction -> (dx, dy, wall of the cell, wall of the neighbour)
+# walls: North = 1, East = 2, South = 4, West = 8
+DIRECTIONS = {
+    'N': (0, -1, 1, 4),
+    'E': (1, 0, 2, 8),
+    'S': (0, 1, 4, 1),
+    'W': (-1, 0, 8, 2),
+}
+
+
 class Cell():
     walls = 15
     cords: tuple[int] = (0, 0)
@@ -16,6 +26,8 @@ class MazeGenerator():
         self.config = config
         self.interface = self.Interface(self)
         self.solution = []
+        # one random generator for the whole maze: same SEED -> same mazes
+        self.rng = random.Random(config['SEED'])
 
     @property
     def grid(self):
@@ -124,8 +136,55 @@ class MazeGenerator():
 
 
 
+    @staticmethod
+    def open_wall(cell, neighbor) -> None:
+        """Open the wall between two neighbouring cells, on both sides."""
+        x, y = cell.cords
+        nx, ny = neighbor.cords
+        for dx, dy, wall, opposite in DIRECTIONS.values():
+            if (x + dx, y + dy) == (nx, ny):
+                cell.walls &= ~wall
+                neighbor.walls &= ~opposite
+
+    @staticmethod
+    def unvisited_neighbors(matrix, cell) -> list:
+        """Return the neighbours not visited yet and not part of the 42."""
+        height = len(matrix)
+        width = len(matrix[0])
+        x, y = cell.cords
+        neighbors = []
+        for dx, dy, _, _ in DIRECTIONS.values():
+            nx, ny = x + dx, y + dy
+            if 0 <= nx < width and 0 <= ny < height:
+                neighbor = matrix[ny][nx]
+                if not neighbor.is_visited and not neighbor.is_pattern:
+                    neighbors.append(neighbor)
+        return neighbors
+
     def dfs(self):
-        pass
+        """Recursive backtracker (depth-first search), with a stack.
+
+        Start at the entry, go to a random unvisited neighbour and open
+        the wall between them; when stuck, go back to the previous cell.
+        The stack replaces recursion, so big mazes do not hit Python's
+        recursion limit.
+        """
+        matrix = self.grid
+        x, y = self.config['ENTRY']
+        start = matrix[y][x]
+        start.is_visited = 1
+        stack = [start]
+        while stack:
+            current = stack[-1]
+            neighbors = self.unvisited_neighbors(matrix, current)
+            if not neighbors:
+                stack.pop()
+                continue
+            chosen = self.rng.choice(neighbors)
+            self.open_wall(current, chosen)
+            chosen.is_visited = 1
+            stack.append(chosen)
+        return matrix
 
     class Interface():
         def __init__(self, maze):
@@ -272,6 +331,9 @@ class MazeGenerator():
         def handle_command(self, command: int, context: dict) -> int:
             if command == 49:
                 context['matrix'] = self.maze.prim()
+                self.draw_scene(context['window'], context['layout'], context['matrix'])
+            if command == 53:
+                context['matrix'] = self.maze.dfs()
                 self.draw_scene(context['window'], context['layout'], context['matrix'])
   
         
