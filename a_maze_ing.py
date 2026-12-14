@@ -12,10 +12,10 @@ def main() -> None:
         sys.exit(1)
     try:
         config = parse_config(sys.argv[1])
+        maze = MazeGenerator(config)
     except ConfigError as error:
         print(f"Error in {sys.argv[1]}:\n{error}", file=sys.stderr)
         sys.exit(1)
-    maze = MazeGenerator(config)
     maze.interface.run()
 
 

@@ -117,4 +117,5 @@ def parse_config(path: str) -> dict[str, Any]:
                 message = f"{problem['loc'][0]}: {message}"
             problems.append(message)
         raise ConfigError("\n".join(problems)) from None
-    return config.model_dump()
+    result: dict[str, Any] = config.model_dump()
+    return result
