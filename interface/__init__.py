@@ -1,1 +1,3 @@
-from .interface import run
+from .interface import Interface
+
+__all__ = ["Interface"]

@@ -1,6 +1,7 @@
 import sys
 
-from generator.maze import MazeGenerator
+from interface import Interface
+from mazegen import MazeGenerator
 from parse.parse_and_validate import parse_config
 from utils.errors import ConfigError
 
@@ -13,10 +14,10 @@ def main() -> None:
     try:
         config = parse_config(sys.argv[1])
         maze = MazeGenerator(config)
-    except ConfigError as error:
+    except (ConfigError, ValueError) as error:
         print(f"Error in {sys.argv[1]}:\n{error}", file=sys.stderr)
         sys.exit(1)
-    maze.interface.run()
+    Interface(maze).run()
 
 
 if __name__ == "__main__":
