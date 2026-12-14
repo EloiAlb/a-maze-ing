@@ -55,11 +55,37 @@ class MazeGenerator():
 
 
     @staticmethod
-    def def_frontiers(node) -> list:
-        frontier = []
-        x, y = node.cords
+    def def_frontiers(matrix) -> list:
+        height = len(matrix)
+        width = len(matrix[0])
+        frontiers = []
 
-        frontier.append()
+
+        i = 0
+        while i < height:
+            j = 0
+            while j < width:
+                if j + 1 < width:
+                    if matrix[i][j + 1].is_visited and matrix[i][j + 1].is_pattern == 0:
+                        matrix[i][j].is_frontier = 1
+                        frontiers.append(matrix[i][j].cords)
+                if j > 0:
+                    if matrix[i][j - 1].is_visited and matrix[i][j - 1].is_pattern == 0:
+                        matrix[i][j].is_frontier = 1
+                        frontiers.append(matrix[i][j].cords)
+
+                if i + 1 < height:
+                    if matrix[i + 1][j].is_visited and matrix[i + 1][j].is_pattern == 0:
+                        matrix[i][j].is_frontier = 1
+                        frontiers.append(matrix[i][j].cords)
+
+                if i > 0:
+                    if matrix[i - 1][j].is_visited and matrix[i - 1][j].is_pattern == 0:
+                        matrix[i][j].is_frontier = 1
+                        frontiers.append(matrix[i][j].cords)
+                j = j + 1
+            i = i + 1
+        return frontiers
 
 
 
@@ -71,18 +97,28 @@ class MazeGenerator():
                 x, y = row.cords
                 if x == cord_x and y == cord_y:
                     row.is_visited = 1
+                    row.is_frontier = 0
 
 
     def prim(self):
-        matrix = self.grid
-        start = random.choice(matrix)
-        start = random.choice(start)
+        matrix = list(self.grid)
+        # s = random.seed(self.config['SEED'])
+        row = random.choice(matrix)
+
+        while True:
+            start = random.choice(row)
+            if not start.is_pattern:
+                break
         
         self.mark_visited(matrix, start.cords)
-        # frontier = self.def_frontiers(start, matrix)
+        frontiers = self.def_frontiers(matrix)
 
-        print(start.is_visited)
+        
+        # while len(frontiers) > 0:
+        #     pass
 
+
+        return matrix
 
 
 
@@ -162,12 +198,23 @@ class MazeGenerator():
             )
             return window
 
-
+        @staticmethod
+        def def_color(node):
+            if node.is_pattern:
+                return Colors.BLACK.value
+            elif node.is_frontier:
+                return Colors.PINK.value
+            elif node.is_visited and not node.is_pattern:
+                return Colors.YELLOW.value
+            else:
+                return Colors.RED.value
+    
         def draw_maze(self, window: dict, layout: dict, matrix: list):
             x_cursor = layout['offset_x'] + layout['wall_px']
             y_cursor = layout['offset_y'] + layout['wall_px']
             for cols in matrix:
                 for row in cols:
+                    color = self.def_color(row)
                     self.draw_rectangle(
                         window['mlx'],
                         window['mlx_ptr'],
@@ -176,7 +223,8 @@ class MazeGenerator():
                         y_cursor,
                         layout['cell_size'],
                         layout['cell_size'],
-                        Colors.RED.value if row.is_pattern else Colors.BLACK.value)
+                        color
+                        )
                     x_cursor += (layout['wall_px'] + layout['cell_size'])
                 y_cursor += layout['wall_px'] + layout['cell_size']
                 x_cursor = layout['offset_x'] + layout['wall_px']
@@ -224,7 +272,7 @@ class MazeGenerator():
         def handle_command(self, command: int, context: dict) -> int:
             if command == 49:
                 context['matrix'] = self.maze.prim()
-                # self.draw_scene(context['window'], context['layout'], context['matrix'])
+                self.draw_scene(context['window'], context['layout'], context['matrix'])
   
         
         def close_app(self, window: dict) -> int:
