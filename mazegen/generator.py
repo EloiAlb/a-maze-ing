@@ -88,7 +88,7 @@ class MazeGenerator():
 
 
     @staticmethod
-    def def_frontiers(matrix) -> list:
+    def def_unvisited_neighbors(matrix) -> list:
         height = len(matrix)
         width = len(matrix[0])
         frontiers = []
@@ -100,26 +100,64 @@ class MazeGenerator():
             while j < width:
                 if j + 1 < width:
                     if matrix[i][j + 1].is_visited and matrix[i][j + 1].is_pattern == 0:
-                        matrix[i][j].is_frontier = 1
-                        frontiers.append(matrix[i][j].cords)
+                        if matrix[i][j].is_visited == 0:
+                            matrix[i][j].is_frontier = 1
+                            frontiers.append(matrix[i][j].cords)
                 if j > 0:
                     if matrix[i][j - 1].is_visited and matrix[i][j - 1].is_pattern == 0:
-                        matrix[i][j].is_frontier = 1
-                        frontiers.append(matrix[i][j].cords)
+                        if matrix[i][j].is_visited == 0:
+                            matrix[i][j].is_frontier = 1
+                            frontiers.append(matrix[i][j].cords)
 
                 if i + 1 < height:
                     if matrix[i + 1][j].is_visited and matrix[i + 1][j].is_pattern == 0:
-                        matrix[i][j].is_frontier = 1
-                        frontiers.append(matrix[i][j].cords)
+                        if matrix[i][j].is_visited == 0:
+                            matrix[i][j].is_frontier = 1
+                            frontiers.append(matrix[i][j].cords)
 
                 if i > 0:
                     if matrix[i - 1][j].is_visited and matrix[i - 1][j].is_pattern == 0:
-                        matrix[i][j].is_frontier = 1
-                        frontiers.append(matrix[i][j].cords)
+                        if matrix[i][j].is_visited == 0:
+                            matrix[i][j].is_frontier = 1
+                            frontiers.append(matrix[i][j].cords)
                 j = j + 1
             i = i + 1
         return frontiers
 
+
+
+
+    @staticmethod
+    def def_visited_neighbors(cords, matrix) -> list:
+        height = len(matrix)
+        width = len(matrix[0])
+        cord_x, cord_y = cords
+        visited_neighbors = []
+
+        i = 0
+        while i < height:
+            j = 0
+            while j < width:
+                if j + 1 < width:
+                    if cord_y == i and cord_x == j + 1:
+                        if matrix[i][j].is_visited and matrix[i][j].is_pattern == 0:
+                            visited_neighbors.append(matrix[i][j].cords)
+                if j > 0:
+                    if cord_y == i and cord_x == j - 1:
+                        if matrix[i][j].is_visited and matrix[i][j].is_pattern == 0:
+                            visited_neighbors.append(matrix[i][j].cords)
+                if i + 1 < height:
+                    if cord_y == i + 1 and cord_x == j:
+                        if matrix[i][j].is_visited and matrix[i][j].is_pattern == 0:
+                            visited_neighbors.append(matrix[i][j].cords)
+                if i > 0:
+                    if i - 1 == cord_y and cord_x == j:
+                        if matrix[i][j].is_visited and matrix[i][j].is_pattern == 0:
+                            visited_neighbors.append(matrix[i][j].cords)
+
+                j = j + 1
+            i = i + 1
+        return visited_neighbors
 
 
     @staticmethod
@@ -133,10 +171,19 @@ class MazeGenerator():
                     row.is_frontier = 0
 
 
+    def remove_wall(current: Cell, neighbor: Cell):
+        pass
+
+
     def prim(self):
+        if self.config['SEED'] is None:
+            random.seed(random.randint(0, 1000000))
+        else:
+            random.seed(self.config['SEED'])
+
         matrix = list(self.grid)
-        # s = random.seed(self.config['SEED'])
         row = random.choice(matrix)
+
 
         while True:
             start = random.choice(row)
@@ -144,13 +191,23 @@ class MazeGenerator():
                 break
         
         self.mark_visited(matrix, start.cords)
-        frontiers = self.def_frontiers(matrix)
+        
+        frontiers = self.def_unvisited_neighbors(matrix)
 
         
         # while len(frontiers) > 0:
-        #     pass
+        current = frontiers.pop(random.randint(0, len(frontiers) - 1))
 
+        visited_neighbors = self.def_visited_neighbors(current, matrix)
 
+        if len(visited_neighbors) > 0:
+            neighbor = visited_neighbors.pop(random.randint(0, len(visited_neighbors) - 1))
+
+            # self.remove_wall(current, neighbor)
+
+            self.mark_visited(matrix, current)
+            frontiers = self.def_unvisited_neighbors(matrix)
+            
         return matrix
 
 
