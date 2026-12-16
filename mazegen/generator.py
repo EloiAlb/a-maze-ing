@@ -1,6 +1,5 @@
 """Maze generation, reusable without MiniLibX (see MazeGenerator)."""
 
-from collections import deque
 import random
 import sys
 
@@ -29,7 +28,20 @@ class MazeGenerator():
         self.solution = []
         # one random generator for the whole maze: same SEED -> same mazes
         self.rng = random.Random(config['SEED'])
+        self.check_size()
         self.check_pattern()
+
+    def check_size(self) -> None:
+        """Check that a maze with PERFECT=False can have its 2 loops.
+
+        Raises:
+            ValueError: if the maze is too small.
+        """
+        width, height = self.config['WIDTH'], self.config['HEIGHT']
+        too_small = width < 2 or height < 2 or width * height < 6
+        if too_small and not self.config['PERFECT']:
+            raise ValueError(f"a {width}x{height} maze is too small for "
+                             "PERFECT=False (at least 2x3 is needed)")
 
     def check_pattern(self) -> None:
         """Check the entry and the exit against the "42" pattern.
@@ -225,28 +237,26 @@ class MazeGenerator():
                 neighbor.walls &= ~opposite
 
     @staticmethod
-    def unvisited_neighbors(matrix: list[list[Cell]],
-                            cell: Cell) -> list[Cell]:
-        """Return the neighbours not visited yet and not part of the 42."""
+    def closed_neighbors(matrix: list[list[Cell]],
+                         cell: Cell) -> list[Cell]:
+        """Return the neighbours behind a closed wall, except the 42."""
         height = len(matrix)
         width = len(matrix[0])
         x, y = cell.cords
         neighbors = []
-        for dx, dy, _, _ in DIRECTIONS.values():
+        for dx, dy, wall, _ in DIRECTIONS.values():
             nx, ny = x + dx, y + dy
-            if 0 <= nx < width and 0 <= ny < height:
+            if cell.walls & wall and 0 <= nx < width and 0 <= ny < height:
                 neighbor = matrix[ny][nx]
-                if not neighbor.is_visited and not neighbor.is_pattern:
+                if not neighbor.is_pattern:
                     neighbors.append(neighbor)
         return neighbors
 
     def dfs(self) -> list[list[Cell]]:
-        """Recursive backtracker (depth-first search), with a stack.
+        """Build the maze with a depth-first search.
 
-        Start at the entry, go to a random unvisited neighbour and open
-        the wall between them; when stuck, go back to the previous cell.
-        The stack replaces recursion, so big mazes do not hit Python's
-        recursion limit.
+        Walk to a random unvisited neighbour, opening the wall; when
+        stuck, go back one cell. The stack is the path walked so far.
         """
         matrix = self.grid
         x, y = self.config['ENTRY']
@@ -255,56 +265,99 @@ class MazeGenerator():
         stack = [start]
         while stack:
             current = stack[-1]
-            neighbors = self.unvisited_neighbors(matrix, current)
-            if not neighbors:
+            neighbors = self.closed_neighbors(matrix, current)
+            unvisited = [cell for cell in neighbors if not cell.is_visited]
+            if unvisited:
+                chosen = self.rng.choice(unvisited)
+                self.open_wall(current, chosen)
+                chosen.is_visited = 1
+                stack.append(chosen)
+            else:
                 stack.pop()
-                continue
-            chosen = self.rng.choice(neighbors)
-            self.open_wall(current, chosen)
-            chosen.is_visited = 1
-            stack.append(chosen)
+        if not self.config['PERFECT']:
+            self.braid(matrix)
         return matrix
+
+    def braid(self, matrix: list[list[Cell]]) -> None:
+        """Open walls to remove the dead-ends and get at least 2 loops.
+
+        The maze is perfect at the start: each wall opened adds one loop.
+        """
+        cells = [cell for row in matrix for cell in row
+                 if not cell.is_pattern]
+        self.rng.shuffle(cells)
+        loops = 0
+        for cell in cells:
+            # 3 closed walls out of 4: 15 minus the open one (8, 4, 2 or 1)
+            dead_end = cell.walls in (7, 11, 13, 14)
+            if not dead_end and loops >= 2:
+                continue
+            neighbors = self.closed_neighbors(matrix, cell)
+            self.rng.shuffle(neighbors)
+            for neighbor in neighbors:
+                before = cell.walls, neighbor.walls
+                self.open_wall(cell, neighbor)
+                if not self.in_open_area(matrix, cell):
+                    loops += 1
+                    break
+                # 3x3 open area: close the wall, try the next neighbour
+                cell.walls, neighbor.walls = before
+
+    def in_open_area(self, matrix: list[list[Cell]], cell: Cell) -> bool:
+        """Tell whether one of the 3x3 blocks around the cell is open."""
+        height = len(matrix)
+        width = len(matrix[0])
+        x, y = cell.cords
+        for top in range(y - 2, y + 1):
+            for left in range(x - 2, x + 1):
+                inside = (top >= 0 and left >= 0
+                          and top + 3 <= height and left + 3 <= width)
+                if inside and self.is_open_block(matrix, left, top):
+                    return True
+        return False
+
+    @staticmethod
+    def is_open_block(matrix: list[list[Cell]], left: int, top: int) -> bool:
+        """Tell whether the 3x3 block has no wall between its cells."""
+        for y in range(top, top + 3):
+            for x in range(left, left + 3):
+                walls = matrix[y][x].walls
+                if x < left + 2 and walls & 2:  # wall on the east
+                    return False
+                if y < top + 2 and walls & 4:  # wall on the south
+                    return False
+        return True
 
     def solve(self, matrix: list[list[Cell]]) -> str:
         """Find the shortest path from ENTRY to EXIT (breadth-first search).
 
-        Explores the cells in order of distance from the entry, so the
-        first time the exit is reached, it is by a shortest path.
-        The cells of the path are stored in self.solution.
+        Visits the nearest cells first, so the first path that reaches a
+        cell is the shortest one. self.solution gets the cells of the path.
 
         Returns:
             The path as N, E, S, W letters ('' if the exit is unreachable).
         """
-        start = self.config['ENTRY']
-        end = self.config['EXIT']
-        # cell -> (the cell we came from, the letter of the move), or None
-        previous: dict[tuple[int, int],
-                       tuple[tuple[int, int], str] | None] = {start: None}
-        queue = deque([start])
+        entry = self.config['ENTRY']
+        paths = {entry: ''}  # cell -> letters to go there from the entry
+        queue = [entry]
         while queue:
-            x, y = queue.popleft()
-            if (x, y) == end:
-                break
-            walls = matrix[y][x].walls
+            x, y = queue.pop(0)
             for letter, (dx, dy, wall, _) in DIRECTIONS.items():
-                nxt = (x + dx, y + dy)
-                if not walls & wall and nxt not in previous:
-                    previous[nxt] = ((x, y), letter)
-                    queue.append(nxt)
-        if end not in previous:
-            self.solution = []
-            return ''
-        # walk back from the exit to the entry
-        cells = [end]
-        letters: list[str] = []
-        step = previous[end]
-        while step is not None:
-            cell, letter = step
-            cells.append(cell)
-            letters.append(letter)
-            step = previous[cell]
-        self.solution = cells[::-1]
-        return ''.join(reversed(letters))
+                neighbor = (x + dx, y + dy)
+                is_open = not matrix[y][x].walls & wall
+                if is_open and neighbor not in paths:
+                    paths[neighbor] = paths[(x, y)] + letter
+                    queue.append(neighbor)
+        path = paths.get(self.config['EXIT'], '')
+
+        # follow the letters from the entry to list the cells of the path
+        x, y = entry
+        self.solution = [entry]
+        for letter in path:
+            dx, dy, _, _ = DIRECTIONS[letter]
+            x, y = x + dx, y + dy
+            self.solution.append((x, y))
+        return path
 
     def write_output(self, matrix: list[list[Cell]]) -> None:
         """Write the maze to OUTPUT_FILE, in the format of the subject.
