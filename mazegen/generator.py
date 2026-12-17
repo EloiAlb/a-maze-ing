@@ -25,6 +25,8 @@ class Cell():
     is_pattern = 0
     is_visited = 0
     is_frontier = 0
+    is_entry = 0,
+    is_exit = 0
 
 
 
