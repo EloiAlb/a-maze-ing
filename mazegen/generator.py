@@ -27,6 +27,7 @@ class Cell():
     is_frontier = 0
     is_entry = 0,
     is_exit = 0
+    is_solution = 0
 
 
 
@@ -34,7 +35,6 @@ class MazeGenerator():
     def __init__(self, config: dict):
         self.config = config
         self.solution = []
-        # one random generator for the whole maze: same SEED -> same mazes
         self.rng = random.Random(config['SEED'])
         self.check_size()
         self.check_pattern()
@@ -222,13 +222,8 @@ class MazeGenerator():
 
 
     def prim(self):
-        if self.config['SEED'] is None:
-            random.seed(random.randint(0, 1000000))
-        else:
-            random.seed(self.config['SEED'])
-
         matrix = list(self.grid)
-        row = random.choice(matrix)
+        row = self.rng.choice(matrix)
 
         while True:
             start = random.choice(row)
@@ -240,7 +235,7 @@ class MazeGenerator():
         frontiers = self.def_unvisited_neighbors(matrix)
 
         while len(frontiers) > 0:
-            current = frontiers.pop(random.randint(0, len(frontiers) - 1))
+            current = frontiers.pop(self.rng.randint(0, len(frontiers) - 1))
 
             visited_neighbors = self.def_visited_neighbors(current, matrix)
 
@@ -359,35 +354,78 @@ class MazeGenerator():
                     return False
         return True
 
+    # def solve(self, matrix: list[list[Cell]]) -> str:
+    #     """Find the shortest path from ENTRY to EXIT (breadth-first search).
+
+    #     Visits the nearest cells first, so the first path that reaches a
+    #     cell is the shortest one. self.solution gets the cells of the path.
+
+    #     Returns:
+    #         The path as N, E, S, W letters ('' if the exit is unreachable).
+    #     """
+    #     entry = self.config['ENTRY']
+    #     paths = {entry: ''}  # cell -> letters to go there from the entry
+    #     queue = [entry]
+    #     while queue:
+    #         x, y = queue.pop(0)
+    #         for letter, (dx, dy, wall, _) in DIRECTIONS.items():
+    #             neighbor = (x + dx, y + dy)
+    #             is_open = not matrix[y][x].walls & wall
+    #             if is_open and neighbor not in paths:
+    #                 paths[neighbor] = paths[(x, y)] + letter
+    #                 queue.append(neighbor)
+    #     path = paths.get(self.config['EXIT'], '')
+
+    #     # follow the letters from the entry to list the cells of the path
+    #     x, y = entry
+    #     self.solution = [entry]
+    #     for letter in path:
+    #         dx, dy, _, _ = DIRECTIONS[letter]
+    #         x, y = x + dx, y + dy
+    #         self.solution.append((x, y))
+    #     return path
+
     def solve(self, matrix: list[list[Cell]]) -> str:
-        """Find the shortest path from ENTRY to EXIT (breadth-first search).
+        """Find the shortest path and mark its cells as part of the solution."""
 
-        Visits the nearest cells first, so the first path that reaches a
-        cell is the shortest one. self.solution gets the cells of the path.
-
-        Returns:
-            The path as N, E, S, W letters ('' if the exit is unreachable).
-        """
         entry = self.config['ENTRY']
-        paths = {entry: ''}  # cell -> letters to go there from the entry
+        exit_ = self.config['EXIT']
+        paths = {entry: ''}
         queue = [entry]
+
         while queue:
             x, y = queue.pop(0)
+
             for letter, (dx, dy, wall, _) in DIRECTIONS.items():
                 neighbor = (x + dx, y + dy)
-                is_open = not matrix[y][x].walls & wall
-                if is_open and neighbor not in paths:
-                    paths[neighbor] = paths[(x, y)] + letter
-                    queue.append(neighbor)
-        path = paths.get(self.config['EXIT'], '')
+                nx, ny = neighbor
 
-        # follow the letters from the entry to list the cells of the path
+                if not (0 <= ny < len(matrix) and 0 <= nx < len(matrix[ny])):
+                    continue
+
+                if matrix[y][x].walls & wall or neighbor in paths:
+                    continue
+
+                paths[neighbor] = paths[(x, y)] + letter
+                queue.append(neighbor)
+
+        # The exit is unreachable: leave every cell unmarked.
+        if exit_ not in paths:
+            self.solution = []
+            return ''
+
+        path = paths[exit_]
         x, y = entry
-        self.solution = [entry]
+        self.solution = [(x, y)]
+        matrix[y][x].is_solution = True
+
         for letter in path:
             dx, dy, _, _ = DIRECTIONS[letter]
-            x, y = x + dx, y + dy
+            x += dx
+            y += dy
             self.solution.append((x, y))
+            matrix[y][x].is_solution = True
+
         return path
 
     def write_output(self, matrix: list[list[Cell]]) -> None:

@@ -1,12 +1,28 @@
 from mlx import Mlx
 from utils.colors import Colors
 import sys
+import random
 
 
 class Interface():
     def __init__(self, maze):
         self.maze = maze
+        self.randomize_colors()
 
+
+    def randomize_colors(self):
+        choices = [
+            color for color in Colors
+            if color not in (Colors.RED, Colors.WHITE, Colors.BLACK)
+        ]
+        normal, visited, frontier, solution = random.sample(choices, 4)
+
+        self.node_colors = {
+            'normal': normal.value,
+            'visited': visited.value,
+            'frontier': frontier.value,
+            'solution': solution.value,
+        }
 
     def compute_layout(self) -> dict:
         config: dict = self.maze.config
@@ -74,23 +90,32 @@ class Interface():
         )
         return window
 
-    @staticmethod
-    def def_color(node):
+
+    def def_color(self, node, background):
+        if background:
+            return self.node_colors['visited']
         if node.is_pattern:
             return Colors.WHITE.value
-        elif node.is_frontier:
-            return Colors.PINK.value
-        elif node.is_visited and not node.is_pattern:
-            return Colors.YELLOW.value
-        else:
+
+        if node.cords in (
+            tuple(self.maze.config['ENTRY']),
+            tuple(self.maze.config['EXIT']),
+        ):
             return Colors.RED.value
+
+        if node.is_solution:
+            return self.node_colors['solution']
+        if node.is_frontier:
+            return self.node_colors['frontier']
+        if node.is_visited:
+            return self.node_colors['visited']
+        return self.node_colors['normal']
 
     def draw_maze(self, window: dict, layout: dict, matrix: list) -> None:
         wall_px = layout['wall_px']
         cell_size = layout['cell_size']
         step = wall_px + cell_size
 
-        # The maze background becomes the visible floor through open passages.
         self.draw_rectangle(
             window['mlx'],
             window['mlx_ptr'],
@@ -99,7 +124,7 @@ class Interface():
             layout['offset_y'],
             layout['maze_w'],
             layout['maze_h'],
-            Colors.YELLOW.value
+            self.def_color(matrix[0][0], 1)
         )
 
         # Draw cell floors.
@@ -116,11 +141,9 @@ class Interface():
                     cell_y,
                     cell_size,
                     cell_size,
-                    self.def_color(cell)
+                    self.def_color(cell, 0)
                 )
 
-        # Draw north and west walls for each cell. Draw south and east
-        # only at the maze's outer edges to avoid drawing shared walls twice.
         for y, row in enumerate(matrix):
             for x, cell in enumerate(row):
                 cell_x = layout['offset_x'] + wall_px + x * step
@@ -154,6 +177,16 @@ class Interface():
                         cell_x + cell_size, cell_y, wall_px, cell_size,
                         Colors.BLACK.value
                     )
+
+
+    def draw_solution(self, window: dict, layout: dict, matrix: list) -> None:
+        self.maze.solve(matrix)
+
+        for x, y in self.maze.solution:
+            matrix[y][x].is_solution = True
+
+        self.draw_scene(window, layout, matrix)
+
 
     @staticmethod
     def draw_menu(window: dict, layout: dict, matrix: list):
@@ -197,36 +230,42 @@ class Interface():
 
     def handle_command(self, command: int, context: dict) -> int:
         if command == 49:
-            if self.maze.config['ALGORITHM'] == 'dfs':
-                context['matrix'] = self.maze.dfs()
+            if self.maze.config['ALGORITHM'] == 'prim':
+                context['matrix'] = self.maze.prim()
             else:
                 context['matrix'] = self.maze.dfs()
             self.draw_scene(context['window'], context['layout'], context['matrix'])
 
-        if command == 52:
+        if command == 50:
+            self.draw_solution(
+                context['window'],
+                context['layout'],
+                context['matrix']
+            )
             try:
                 self.maze.write_output(context['matrix'])
             except OSError as error:
                 print(f"Error: cannot write the output file: {error}",
                       file=sys.stderr)
 
+        if command == 51:
+            self.randomize_colors()
+            self.draw_scene(
+                context['window'],
+                context['layout'],
+                context['matrix']
+            )
+
+        if command == 52:
+            self.close_app(context['window'])
     
     def close_app(self, window: dict) -> int:
-        def close_window(mlx, mlx_ptr, win_ptr):
-            mlx.mlx_destroy_window(mlx_ptr, win_ptr)
-            mlx.mlx_loop_exit(mlx_ptr)
-            mlx.mlx_release(mlx_ptr)
+        window['mlx'].mlx_loop_exit(window['mlx_ptr'])
+        return 0
 
-
-        def on_close(param):
-            close_window(window['mlx'], window['mlx_ptr'], window['window_ptr'])
-            return 0
-
-        window['mlx'].mlx_hook(window['window_ptr'], 33, 0, on_close, None)
 
     def run(self) -> None:
         context = {}
-        config = self.maze.config
         matrix = self.maze.grid
 
         layout = self.compute_layout()
@@ -241,6 +280,17 @@ class Interface():
 
         self.draw_scene(window, layout, matrix)
 
-        self.close_app(window)
+        window['mlx'].mlx_hook(
+            window['window_ptr'],
+            33,
+            0,
+            lambda _param: self.close_app(window),
+            None
+            )
         
         window['mlx'].mlx_loop(window['mlx_ptr'])
+        window['mlx'].mlx_destroy_window(
+            window['mlx_ptr'],
+            window['window_ptr'],
+        )
+        window['mlx'].mlx_release(window['mlx_ptr'])
