@@ -2,6 +2,7 @@
 
 import random
 import sys
+from enum import Enum
 
 # direction -> (dx, dy, wall of the cell, wall of the neighbour)
 # walls: North = 1, East = 2, South = 4, West = 8
@@ -12,6 +13,11 @@ DIRECTIONS = {
     'W': (-1, 0, 8, 2),
 }
 
+class Wall(Enum):
+    NORTH = 1
+    EAST = 2
+    SOUTH = 4
+    WEST = 8
 
 class Cell():
     walls = 15
@@ -182,9 +188,35 @@ class MazeGenerator():
                     row.is_visited = 1
                     row.is_frontier = 0
 
+    @staticmethod
+    def remove_wall_aux(node, side, matrix):
+        x, y = node
 
-    def remove_wall(current: Cell, neighbor: Cell):
-        pass
+        for row in matrix:
+            for node in row:
+                node_x, node_y = node.cords
+                if node_x == x and node_y == y:
+                    node.walls -= side
+        
+
+    def remove_wall(self, current: Cell, neighbor: Cell, matrix: list):
+        curr_x, curr_y = current
+        neigh_x, neigh_y = neighbor
+
+        if neigh_x == curr_x + 1:
+            self.remove_wall_aux(current, Wall.EAST.value, matrix) 
+            self.remove_wall_aux(neighbor, Wall.WEST.value, matrix)
+        elif neigh_x == curr_x -1:
+            self.remove_wall_aux(current, Wall.WEST.value, matrix) 
+            self.remove_wall_aux(neighbor, Wall.EAST.value, matrix)
+        elif neigh_y == curr_y + 1:
+            self.remove_wall_aux(current, Wall.SOUTH.value, matrix) 
+            self.remove_wall_aux(neighbor, Wall.NORTH.value, matrix)
+        elif neigh_y == curr_y - 1:
+            self.remove_wall_aux(current, Wall.NORTH.value, matrix) 
+            self.remove_wall_aux(neighbor, Wall.SOUTH.value, matrix)            
+
+        
 
 
     def prim(self):
@@ -196,7 +228,6 @@ class MazeGenerator():
         matrix = list(self.grid)
         row = random.choice(matrix)
 
-
         while True:
             start = random.choice(row)
             if not start.is_pattern:
@@ -206,20 +237,18 @@ class MazeGenerator():
         
         frontiers = self.def_unvisited_neighbors(matrix)
 
-        
-        # while len(frontiers) > 0:
-        current = frontiers.pop(random.randint(0, len(frontiers) - 1))
+        while len(frontiers) > 0:
+            current = frontiers.pop(random.randint(0, len(frontiers) - 1))
 
-        visited_neighbors = self.def_visited_neighbors(current, matrix)
+            visited_neighbors = self.def_visited_neighbors(current, matrix)
 
-        if len(visited_neighbors) > 0:
-            neighbor = visited_neighbors.pop(random.randint(0, len(visited_neighbors) - 1))
+            if len(visited_neighbors) > 0:
+                neighbor = visited_neighbors.pop(random.randint(0, len(visited_neighbors) - 1))
 
-            # self.remove_wall(current, neighbor)
+                self.remove_wall(current, neighbor, matrix)
 
-            self.mark_visited(matrix, current)
-            frontiers = self.def_unvisited_neighbors(matrix)
-            
+                self.mark_visited(matrix, current)
+                frontiers = self.def_unvisited_neighbors(matrix)      
         return matrix
 
 

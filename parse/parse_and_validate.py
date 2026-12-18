@@ -33,6 +33,7 @@ class MazeConfig(BaseModel):
     OUTPUT_FILE: str = Field(min_length=1)
     PERFECT: bool
     SEED: Optional[int] = Field(default=None, ge=0, le=1000000)
+    ALGORITHM: Optional[str] = Field(default='dfs')
 
     @field_validator("ENTRY", "EXIT", mode="before")
     @classmethod

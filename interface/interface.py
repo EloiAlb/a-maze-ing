@@ -77,7 +77,7 @@ class Interface():
     @staticmethod
     def def_color(node):
         if node.is_pattern:
-            return Colors.BLACK.value
+            return Colors.WHITE.value
         elif node.is_frontier:
             return Colors.PINK.value
         elif node.is_visited and not node.is_pattern:
@@ -85,25 +85,102 @@ class Interface():
         else:
             return Colors.RED.value
 
-    def draw_maze(self, window: dict, layout: dict, matrix: list):
-        x_cursor = layout['offset_x'] + layout['wall_px']
-        y_cursor = layout['offset_y'] + layout['wall_px']
-        for cols in matrix:
-            for row in cols:
-                color = self.def_color(row)
+    def draw_maze(self, window: dict, layout: dict, matrix: list) -> None:
+        wall_px = layout['wall_px']
+        cell_size = layout['cell_size']
+        step = wall_px + cell_size
+
+        entry = tuple(self.maze.config['ENTRY'])
+        exit_cell = tuple(self.maze.config['EXIT'])
+
+        def cell_color(cell) -> int:
+            if cell.cords == entry:
+                return Colors.RED.value
+            if cell.cords == exit_cell:
+                return Colors.RED.value
+            return self.def_color(cell)
+
+    # Draw each cell and fill the gap after it when its east or south
+    # wall is open. The maze background remains black for closed walls.
+        for y, row in enumerate(matrix):
+            for x, cell in enumerate(row):
+                cell_x = layout['offset_x'] + wall_px + x * step
+                cell_y = layout['offset_y'] + wall_px + y * step
+                color = cell_color(cell)
+                walls = cell.walls
+
                 self.draw_rectangle(
-                    window['mlx'],
-                    window['mlx_ptr'],
-                    window['window_ptr'],
-                    x_cursor,
-                    y_cursor,
-                    layout['cell_size'],
-                    layout['cell_size'],
-                    color
+                    window['mlx'], window['mlx_ptr'], window['window_ptr'],
+                    cell_x, cell_y, cell_size, cell_size, color
+                )
+
+                # Open passage to the east.
+                if not (walls & 2) and x + 1 < len(row):
+                    self.draw_rectangle(
+                        window['mlx'], window['mlx_ptr'], window['window_ptr'],
+                        cell_x + cell_size, cell_y, wall_px, cell_size, color
                     )
-                x_cursor += (layout['wall_px'] + layout['cell_size'])
-            y_cursor += layout['wall_px'] + layout['cell_size']
-            x_cursor = layout['offset_x'] + layout['wall_px']
+
+                # Open passage to the south.
+                if not (walls & 4) and y + 1 < len(matrix):
+                    self.draw_rectangle(
+                        window['mlx'], window['mlx_ptr'], window['window_ptr'],
+                        cell_x, cell_y + cell_size, cell_size, wall_px, color
+                )
+
+    def draw_solution(self, window: dict, layout: dict, matrix: list) -> None:
+        path = self.maze.solve(matrix)
+        path_cells = self.maze.solution
+
+        if not path_cells:
+            print("No path found.")
+            return
+
+        print(f"Solution: {path}")
+
+        wall_px = layout['wall_px']
+        cell_size = layout['cell_size']
+        step = wall_px + cell_size
+        path_color = Colors.DODGER_BLUE.value
+
+        # Color the cells in the solution.
+        for x, y in path_cells:
+            cell_x = layout['offset_x'] + wall_px + x * step
+            cell_y = layout['offset_y'] + wall_px + y * step
+
+            self.draw_rectangle(
+                window['mlx'], window['mlx_ptr'], window['window_ptr'],
+                cell_x, cell_y, cell_size, cell_size, path_color
+            )
+
+        # Color the gaps between consecutive path cells, making the route
+        # appear continuous.
+        for (x1, y1), (x2, y2) in zip(path_cells, path_cells[1:]):
+            cell_x = layout['offset_x'] + wall_px + x1 * step
+            cell_y = layout['offset_y'] + wall_px + y1 * step
+
+            if x2 == x1 + 1:  # next cell is east
+                gap_x = cell_x + cell_size
+                gap_y = cell_y
+                gap_w, gap_h = wall_px, cell_size
+            elif x2 == x1 - 1:  # next cell is west
+                gap_x = cell_x - wall_px
+                gap_y = cell_y
+                gap_w, gap_h = wall_px, cell_size
+            elif y2 == y1 + 1:  # next cell is south
+                gap_x = cell_x
+                gap_y = cell_y + cell_size
+                gap_w, gap_h = cell_size, wall_px
+            else:  # next cell is north
+                gap_x = cell_x
+                gap_y = cell_y - wall_px
+                gap_w, gap_h = cell_size, wall_px
+
+            self.draw_rectangle(
+                window['mlx'], window['mlx_ptr'], window['window_ptr'],
+                gap_x, gap_y, gap_w, gap_h, path_color
+            )
+
 
     @staticmethod
     def draw_menu(window: dict, layout: dict, matrix: list):
@@ -137,7 +214,7 @@ class Interface():
             layout['offset_y'],
             layout['maze_w'],
             layout['maze_h'],
-            Colors.WHITE.value)
+            Colors.BLACK.value)
         
         self.draw_maze(window, layout, matrix)
 
@@ -147,10 +224,14 @@ class Interface():
 
     def handle_command(self, command: int, context: dict) -> int:
         if command == 49:
-            context['matrix'] = self.maze.prim()
+            if self.maze.config['ALGORITHM'] == 'prim':
+                context['matrix'] = self.maze.prim()
+            else:
+                context['matrix'] = self.maze.dfs()
             self.draw_scene(context['window'], context['layout'], context['matrix'])
+        if command == 50:
+            self.draw_solution(context['window'], context['layout'], context['matrix'])
         if command == 53:
-            context['matrix'] = self.maze.dfs()
             try:
                 self.maze.write_output(context['matrix'])
             except OSError as error:
