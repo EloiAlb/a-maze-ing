@@ -10,7 +10,7 @@ Usage:
 Any problem raises a ConfigError with a message ready to print.
 """
 
-from typing import Any, Optional
+from typing import Any, Literal, Optional
 
 from pydantic import (BaseModel, ConfigDict, Field, ValidationError,
                       field_validator, model_validator)
@@ -33,7 +33,7 @@ class MazeConfig(BaseModel):
     OUTPUT_FILE: str = Field(min_length=1)
     PERFECT: bool
     SEED: Optional[int] = Field(default=None, ge=0, le=1000000)
-    ALGORITHM: Optional[str] = Field(default='dfs')
+    ALGORITHM: Literal['dfs', 'prim'] = 'dfs'
 
     @field_validator("ENTRY", "EXIT", mode="before")
     @classmethod

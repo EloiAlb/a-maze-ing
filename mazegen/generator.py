@@ -417,14 +417,12 @@ class MazeGenerator():
         path = paths[exit_]
         x, y = entry
         self.solution = [(x, y)]
-        matrix[y][x].is_solution = True
 
         for letter in path:
             dx, dy, _, _ = DIRECTIONS[letter]
             x += dx
             y += dy
             self.solution.append((x, y))
-            matrix[y][x].is_solution = True
 
         return path
 

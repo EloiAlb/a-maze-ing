@@ -234,6 +234,11 @@ class Interface():
                 context['matrix'] = self.maze.prim()
             else:
                 context['matrix'] = self.maze.dfs()
+            try:
+                self.maze.write_output(context['matrix'])
+            except OSError as error:
+                print(f"Error: cannot write the output file: {error}",
+                      file=sys.stderr)
             self.draw_scene(context['window'], context['layout'], context['matrix'])
 
         if command == 50:
@@ -242,11 +247,6 @@ class Interface():
                 context['layout'],
                 context['matrix']
             )
-            try:
-                self.maze.write_output(context['matrix'])
-            except OSError as error:
-                print(f"Error: cannot write the output file: {error}",
-                      file=sys.stderr)
 
         if command == 51:
             self.randomize_colors()
@@ -275,7 +275,7 @@ class Interface():
 
         window['mlx'].mlx_hook(window['window_ptr'], 2, 1, self.handle_command, context)
 
-        self.draw_scene(window, layout, matrix)
+        self.handle_command(49, context)
 
         window['mlx'].mlx_hook(
             window['window_ptr'],
