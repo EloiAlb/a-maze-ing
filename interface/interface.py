@@ -33,7 +33,7 @@ class Interface():
             'win_h': 0,
             'offset_x': 10,
             'offset_y': 10,
-            'cell_size': 40,
+            'cell_size': 50,
             'wall_px': 5,
         }
 
@@ -255,9 +255,6 @@ class Interface():
                 context['layout'],
                 context['matrix']
             )
-
-        if command == 52:
-            self.close_app(context['window'])
     
     def close_app(self, window: dict) -> int:
         window['mlx'].mlx_loop_exit(window['mlx_ptr'])
