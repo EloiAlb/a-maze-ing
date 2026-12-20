@@ -7,12 +7,33 @@ from typing import Any
 
 
 class Interface():
+    """Render and control an interactive maze window.
+
+    Args:
+        maze: Generator that provides the maze configuration and algorithms.
+    """
     def __init__(self, maze: MazeGenerator):
+        """Initialize the interface with a maze and its initial display state.
+
+        Args:
+            maze: Generator used to create, solve, and configure the maze.
+
+        Returns:
+            None.
+        """
         self.maze = maze
         self.randomize_colors()
         self.solution_visible = False
 
     def randomize_colors(self) -> None:
+        """Choose distinct display colors for maze cells and walls.
+
+        Reserved colors for the entry and exit, pattern, and background are excluded.
+        The chosen colors are stored in ``node_colors`` and ``wall_color``.
+
+        Returns:
+            None.
+        """
         choices = [
             color for color in Colors
             if color not in (Colors.RED, Colors.WHITE, Colors.BLACK)
@@ -28,6 +49,12 @@ class Interface():
         self.wall_color = wall.value
 
     def compute_layout(self) -> dict:
+        """Calculate maze dimensions, window dimensions, and drawing offsets.
+
+        Returns:
+            A dictionary containing the maze and window sizes, offsets, cell size,
+            and wall thickness.
+        """
         config: dict = self.maze.config
         layout = {
             'maze_w': 0,
@@ -65,6 +92,22 @@ class Interface():
             width: Any,
             height: Any,
             color: Any) -> None:
+
+        """Draw a filled rectangle pixel by pixel using MiniLibX.
+
+        Args:
+            mlx: MiniLibX wrapper used to draw pixels.
+            mlx_ptr: Initialized MiniLibX connection pointer.
+            mlx_window: Window pointer to draw into.
+            x: Left coordinate of the rectangle.
+            y: Top coordinate of the rectangle.
+            width: Rectangle width in pixels.
+            height: Rectangle height in pixels.
+            color: Pixel color value.
+
+        Returns:
+            None.
+        """
         for py in range(y, y + height):
             for px in range(x, x + width):
                 mlx.mlx_pixel_put(
@@ -76,6 +119,16 @@ class Interface():
                 )
 
     def draw_menu(self, window: dict, layout: dict, matrix: list) -> None:
+        """Draw the keyboard-control menu at the bottom of the window.
+
+        Args:
+            window: MiniLibX instance and its connection and window pointers.
+            layout: Window layout containing its dimensions.
+            matrix: Maze grid; accepted for consistency with the drawing methods.
+
+        Returns:
+            None.
+        """
         window['mlx'].mlx_string_put(
             window['mlx_ptr'],
             window['window_ptr'],
@@ -86,6 +139,15 @@ class Interface():
         )
 
     def create_window_and_context(self, layout: dict) -> dict:
+        """Create the MiniLibX instance, connection, and maze window.
+
+        Args:
+            layout: Layout containing the window width and height.
+
+        Returns:
+            A dictionary containing the MiniLibX instance and its connection and
+            window pointers.
+        """
         window = {}
 
         window['mlx'] = Mlx()
@@ -99,6 +161,15 @@ class Interface():
         return window
 
     def def_color(self, node: Any, background: Any) -> Any:
+        """Select the display color for a maze cell or the maze background.
+
+        Args:
+            node: Maze cell whose state determines its color.
+            background: Whether to return the background color.
+
+        Returns:
+            The selected MiniLibX pixel color value.
+        """
         if background:
             return self.node_colors['visited']
         if node.is_pattern:
@@ -119,6 +190,16 @@ class Interface():
         return self.node_colors['normal']
 
     def draw_maze(self, window: dict, layout: dict, matrix: list) -> None:
+        """Draw the maze background, cell floors, and closed walls.
+
+        Args:
+            window: MiniLibX instance and its connection and window pointers.
+            layout: Maze dimensions, drawing offsets, cell size, and wall thickness.
+            matrix: Grid of maze cells to render.
+
+        Returns:
+            None.
+        """
         wall_px = layout['wall_px']
         cell_size = layout['cell_size']
         step = wall_px + cell_size
@@ -186,6 +267,16 @@ class Interface():
                     )
 
     def draw_solution(self, window: dict, layout: dict, matrix: list) -> None:
+        """Find the maze solution, mark its cells, and redraw the scene.
+
+        Args:
+            window: MiniLibX instance and its connection and window pointers.
+            layout: Maze and window dimensions and drawing offsets.
+            matrix: Grid of maze cells to solve and render.
+
+        Returns:
+            None.
+        """
         self.maze.solve(matrix)
 
         for x, y in self.maze.solution:
@@ -194,6 +285,16 @@ class Interface():
         self.draw_scene(window, layout, matrix)
 
     def draw_scene(self, window: dict, layout: dict, matrix: list) -> None:
+        """Redraw the window background, maze, and keyboard-control menu.
+
+        Args:
+            window: MiniLibX instance and its connection and window pointers.
+            layout: Maze and window dimensions and drawing offsets.
+            matrix: Grid of maze cells to render.
+
+        Returns:
+            None.
+        """
         self.draw_rectangle(
             window['mlx'],
             window['mlx_ptr'],
@@ -222,6 +323,16 @@ class Interface():
             self, window: dict,
             layout: dict,
             matrix: list) -> None:
+        """Toggle solution-path highlighting and redraw the maze.
+
+        Args:
+            window: MiniLibX instance and its connection and window pointers.
+            layout: Maze and window dimensions and drawing offsets.
+            matrix: Grid of maze cells to update and render.
+
+        Returns:
+            None.
+        """
         if self.solution_visible:
             for row in matrix:
                 for cell in row:
@@ -236,6 +347,18 @@ class Interface():
         self.draw_scene(window, layout, matrix)
 
     def handle_command(self, command: int, context: dict) -> int:
+        """Handle a keyboard command from the MiniLibX event loop.
+
+        Command codes 49, 50, 51, and 52 regenerate the maze, toggle the solution,
+        randomize colors, and close the application, respectively.
+
+        Args:
+            command: Key code received from the keyboard event.
+            context: Dictionary containing the window, layout, and maze matrix.
+
+        Returns:
+            An integer status for the event callback; zero means continue.
+        """
         if command == 49:
             if self.maze.config['ALGORITHM'] == 'prim':
                 context['matrix'] = self.maze.prim()
@@ -272,10 +395,23 @@ class Interface():
         return 0
 
     def close_app(self, window: dict) -> int:
+        """Request that the MiniLibX event loop exit.
+
+        Args:
+            window: MiniLibX instance and its connection and window pointers.
+
+        Returns:
+            Zero, the event callback status.
+        """
         window['mlx'].mlx_loop_exit(window['mlx_ptr'])
         return 0
 
     def run(self) -> None:
+        """Create the window, register event handlers, and run the display loop.
+
+        Returns:
+            None.
+        """
         context = {}
         matrix = self.maze.grid
 

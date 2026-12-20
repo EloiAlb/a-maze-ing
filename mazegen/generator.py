@@ -16,6 +16,7 @@ DIRECTIONS = {
 
 
 class Wall(Enum):
+    """Bit values representing the four walls of a maze cell."""
     NORTH = 1
     EAST = 2
     SOUTH = 4
@@ -23,6 +24,7 @@ class Wall(Enum):
 
 
 class Cell():
+    """Store a maze cell's walls, coordinates, and generation state."""
     walls = 15
     cords = (0, 0)
     is_pattern = 0
@@ -34,7 +36,18 @@ class Cell():
 
 
 class MazeGenerator():
+    """Generate, solve, and write mazes from a validated configuration."""
     def __init__(self, config: dict):
+        """Initialize the generator and validate the maze configuration.
+
+        Args:
+            config: Validated settings including dimensions, entry, exit, seed,
+                and whether the maze must be perfect.
+
+        Raises:
+            ValueError: If the maze is too small or an endpoint lies in the "42"
+                pattern.
+        """
         self.config = config
         self.solution: list = []
         self.rng = random.Random(config['SEED'])
@@ -74,6 +87,11 @@ class MazeGenerator():
 
     @property
     def grid(self) -> Any:
+        """Create a fresh maze grid and mark its "42" pattern.
+
+        Returns:
+            A two-dimensional list of initialized maze cells.
+        """
         matrix = []
         for y in range(self.config['HEIGHT']):
             row = []
@@ -88,6 +106,15 @@ class MazeGenerator():
 
     @staticmethod
     def fit_42(config: dict, matrix: list) -> list:
+        """Mark the required "42" pattern in a maze grid when it fits.
+
+        Args:
+            config: Maze settings containing its width and height.
+            matrix: Grid of cells to mark.
+
+        Returns:
+            The same grid, with pattern cells marked when the maze is large enough.
+        """
         if config['WIDTH'] >= 9 and config['HEIGHT'] >= 7:
             x = config['WIDTH'] // 2
             y = config['HEIGHT'] // 2
@@ -116,6 +143,13 @@ class MazeGenerator():
         return matrix
 
     def prim(self) -> Any:
+        """Generate a maze using randomized Prim's algorithm.
+
+        If the maze is not required to be perfect, braid it to add passages.
+
+        Returns:
+            The generated two-dimensional maze grid.
+        """
         matrix = self.grid
         width = self.config['WIDTH']
         height = self.config['HEIGHT']
@@ -128,6 +162,15 @@ class MazeGenerator():
         frontier: set[tuple[int, int]] = set()
 
         def add_frontiers(x: int, y: int) -> None:
+            """Add eligible neighbours of a cell to the frontier set.
+
+            Args:
+                x: The cell's horizontal coordinate.
+                y: The cell's vertical coordinate.
+
+            Returns:
+                None.
+            """
             for dx, dy, _, _ in DIRECTIONS.values():
                 nx, ny = x + dx, y + dy
                 if not (0 <= nx < width and 0 <= ny < height):

@@ -2,6 +2,7 @@ from enum import Enum
 
 
 class Colors(Enum):
+    """Named ARGB color values used by the maze interface."""
     # Blues
     DARK_BLUE = 0xFF00008B
     NAVY = 0xFF000080

@@ -1,6 +1,0 @@
-annotated-types==0.8.0
-./mlx-2.2/ubuntu/mlx-2.2-py3-none-any.whl
-pydantic==2.14.4
-pydantic_core==2.50.5
-typing-inspection==0.4.5
-typing_extensions==4.16.0
