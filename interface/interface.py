@@ -1,21 +1,23 @@
 from mlx import Mlx
 from utils.colors import Colors
+from mazegen.generator import MazeGenerator
 import sys
 import random
+from typing import Any
 
 
 class Interface():
-    def __init__(self, maze):
+    def __init__(self, maze: MazeGenerator):
         self.maze = maze
         self.randomize_colors()
+        self.solution_visible = False
 
-
-    def randomize_colors(self):
+    def randomize_colors(self) -> None:
         choices = [
             color for color in Colors
             if color not in (Colors.RED, Colors.WHITE, Colors.BLACK)
         ]
-        normal, visited, frontier, solution = random.sample(choices, 4)
+        normal, visited, frontier, solution, wall = random.sample(choices, 5)
 
         self.node_colors = {
             'normal': normal.value,
@@ -23,6 +25,7 @@ class Interface():
             'frontier': frontier.value,
             'solution': solution.value,
         }
+        self.wall_color = wall.value
 
     def compute_layout(self) -> dict:
         config: dict = self.maze.config
@@ -49,12 +52,19 @@ class Interface():
         layout['win_h'] = max(600, layout['maze_h'] + layout['offset_y']) + 70
 
         layout['offset_x'] = (layout['win_w'] - layout['maze_w']) // 2
-        layout['offset_y'] =  (layout['win_h'] - layout['maze_h']) // 2
+        layout['offset_y'] = (layout['win_h'] - layout['maze_h']) // 2
 
         return layout
-    
+
     @staticmethod
-    def draw_rectangle(mlx, mlx_ptr, mlx_window, x, y, width, height, color):
+    def draw_rectangle(
+            mlx: Any,
+            mlx_ptr: Any,
+            mlx_window: Any,
+            x: Any, y: Any,
+            width: Any,
+            height: Any,
+            color: Any) -> None:
         for py in range(y, y + height):
             for px in range(x, x + width):
                 mlx.mlx_pixel_put(
@@ -65,8 +75,7 @@ class Interface():
                     color
                 )
 
-
-    def draw_menu(self, window: dict, layout: dict, matrix: list):
+    def draw_menu(self, window: dict, layout: dict, matrix: list) -> None:
         window['mlx'].mlx_string_put(
             window['mlx_ptr'],
             window['window_ptr'],
@@ -75,7 +84,6 @@ class Interface():
             Colors.WHITE.value,
             '1: regenerate   |   2: path  |   3: color  |  4: quit'
         )
-
 
     def create_window_and_context(self, layout: dict) -> dict:
         window = {}
@@ -90,8 +98,7 @@ class Interface():
         )
         return window
 
-
-    def def_color(self, node, background):
+    def def_color(self, node: Any, background: Any) -> Any:
         if background:
             return self.node_colors['visited']
         if node.is_pattern:
@@ -154,30 +161,29 @@ class Interface():
                     self.draw_rectangle(
                         window['mlx'], window['mlx_ptr'], window['window_ptr'],
                         cell_x, cell_y - wall_px, cell_size, wall_px,
-                        Colors.BLACK.value
+                        self.wall_color
                     )
 
                 if walls & 8:  # West
                     self.draw_rectangle(
                         window['mlx'], window['mlx_ptr'], window['window_ptr'],
                         cell_x - wall_px, cell_y, wall_px, cell_size,
-                        Colors.BLACK.value
+                        self.wall_color
                     )
 
                 if y == len(matrix) - 1 and walls & 4:  # Outer South
                     self.draw_rectangle(
                         window['mlx'], window['mlx_ptr'], window['window_ptr'],
                         cell_x, cell_y + cell_size, cell_size, wall_px,
-                        Colors.BLACK.value
+                        self.wall_color
                     )
 
                 if x == len(row) - 1 and walls & 2:  # Outer East
                     self.draw_rectangle(
                         window['mlx'], window['mlx_ptr'], window['window_ptr'],
                         cell_x + cell_size, cell_y, wall_px, cell_size,
-                        Colors.BLACK.value
+                        self.wall_color
                     )
-
 
     def draw_solution(self, window: dict, layout: dict, matrix: list) -> None:
         self.maze.solve(matrix)
@@ -186,20 +192,6 @@ class Interface():
             matrix[y][x].is_solution = True
 
         self.draw_scene(window, layout, matrix)
-
-
-    @staticmethod
-    def draw_menu(window: dict, layout: dict, matrix: list):
-        window['mlx'].mlx_string_put(
-            window['mlx_ptr'],
-            window['window_ptr'],
-            20,
-            layout['win_h'] - 35,
-            Colors.WHITE.value,
-            '1: regenerate   |   2: path  |   3: color  |  4: quit'
-        )
-
-
 
     def draw_scene(self, window: dict, layout: dict, matrix: list) -> None:
         self.draw_rectangle(
@@ -221,12 +213,27 @@ class Interface():
             layout['maze_w'],
             layout['maze_h'],
             Colors.BLACK.value)
-        
+
         self.draw_maze(window, layout, matrix)
 
         self.draw_menu(window, layout, matrix)
 
+    def on_off_solution(
+            self, window: dict,
+            layout: dict,
+            matrix: list) -> None:
+        if self.solution_visible:
+            for row in matrix:
+                for cell in row:
+                    cell.is_solution = False
+            self.solution_visible = False
+        else:
+            self.maze.solve(matrix)
+            for x, y in self.maze.solution:
+                matrix[y][x].is_solution = True
+            self.solution_visible = True
 
+        self.draw_scene(window, layout, matrix)
 
     def handle_command(self, command: int, context: dict) -> int:
         if command == 49:
@@ -239,14 +246,18 @@ class Interface():
             except OSError as error:
                 print(f"Error: cannot write the output file: {error}",
                       file=sys.stderr)
-            self.draw_scene(context['window'], context['layout'], context['matrix'])
+            self.draw_scene(
+                context['window'],
+                context['layout'],
+                context['matrix'])
 
         if command == 50:
-            self.draw_solution(
+            self.on_off_solution(
                 context['window'],
                 context['layout'],
                 context['matrix']
             )
+            return 0
 
         if command == 51:
             self.randomize_colors()
@@ -255,11 +266,14 @@ class Interface():
                 context['layout'],
                 context['matrix']
             )
-    
+        if command == 52:
+            return self.close_app(context['window'])
+
+        return 0
+
     def close_app(self, window: dict) -> int:
         window['mlx'].mlx_loop_exit(window['mlx_ptr'])
         return 0
-
 
     def run(self) -> None:
         context = {}
@@ -271,9 +285,10 @@ class Interface():
             'window': window,
             'layout': layout,
             'matrix': matrix
-        }    
+        }
 
-        window['mlx'].mlx_hook(window['window_ptr'], 2, 1, self.handle_command, context)
+        window['mlx'].mlx_hook(
+            window['window_ptr'], 2, 1, self.handle_command, context)
 
         self.handle_command(49, context)
 
@@ -284,7 +299,7 @@ class Interface():
             lambda _param: self.close_app(window),
             None
             )
-        
+
         window['mlx'].mlx_loop(window['mlx_ptr'])
         window['mlx'].mlx_destroy_window(
             window['mlx_ptr'],

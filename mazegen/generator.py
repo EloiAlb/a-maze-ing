@@ -3,6 +3,7 @@
 import random
 import sys
 from enum import Enum
+from typing import Any
 
 # direction -> (dx, dy, wall of the cell, wall of the neighbour)
 # walls: North = 1, East = 2, South = 4, West = 8
@@ -13,15 +14,17 @@ DIRECTIONS = {
     'W': (-1, 0, 8, 2),
 }
 
+
 class Wall(Enum):
     NORTH = 1
     EAST = 2
     SOUTH = 4
     WEST = 8
 
+
 class Cell():
     walls = 15
-    cords: tuple[int] = (0, 0)
+    cords = (0, 0)
     is_pattern = 0
     is_visited = 0
     is_frontier = 0
@@ -30,11 +33,10 @@ class Cell():
     is_solution = 0
 
 
-
 class MazeGenerator():
     def __init__(self, config: dict):
         self.config = config
-        self.solution = []
+        self.solution: list = []
         self.rng = random.Random(config['SEED'])
         self.check_size()
         self.check_pattern()
@@ -71,21 +73,21 @@ class MazeGenerator():
                                  "'42' pattern")
 
     @property
-    def grid(self):
+    def grid(self) -> Any:
         matrix = []
         for y in range(self.config['HEIGHT']):
             row = []
-            for  x in range(self.config['WIDTH']):
+            for x in range(self.config['WIDTH']):
                 cords = (x, y)
                 obj = Cell()
                 obj.cords = cords
                 row.append(obj)
             matrix.append(row)
-        
+
         return self.fit_42(self.config, matrix)
 
     @staticmethod
-    def fit_42(config: dict, matrix: list):
+    def fit_42(config: dict, matrix: list) -> list:
         if config['WIDTH'] >= 9 and config['HEIGHT'] >= 7:
             x = config['WIDTH'] // 2
             y = config['HEIGHT'] // 2
@@ -93,164 +95,77 @@ class MazeGenerator():
             for row in matrix:
                 for cell in row:
                     cell_x, cell_y = cell.cords
-                    if cell_y == y - 2 and ((cell_x == x - 3) or (cell_x > x and cell_x <= x + 3)):
+                    if cell_y == y - 2 and (
+                            (cell_x == x - 3) or (
+                                cell_x > x and cell_x <= x + 3)):
                         cell.is_pattern = 1
-                    elif cell_y == y - 1 and ((cell_x == x - 3) or (cell_x == x + 3)):
+                    elif cell_y == y - 1 and (
+                            (cell_x == x - 3) or (cell_x == x + 3)):
                         cell.is_pattern = 1
-                    elif cell_y == y and (cell_x >= x - 3 and cell_x <= x + 3) and cell_x != x:
+                    elif cell_y == y and (
+                            cell_x >= x - 3
+                            and cell_x <= x + 3) and cell_x != x:
                         cell.is_pattern = 1
-                    elif cell_y == y + 1 and ((cell_x == x - 1) or (cell_x == x + 1)):
+                    elif cell_y == y + 1 and (
+                            (cell_x == x - 1) or (cell_x == x + 1)):
                         cell.is_pattern = 1
-                    elif cell_y == y + 2 and ((cell_x == x -1) or (cell_x >= x + 1 and cell_x <= x + 3)):
+                    elif cell_y == y + 2 and (
+                            (cell_x == x - 1) or (
+                                cell_x >= x + 1 and cell_x <= x + 3)):
                         cell.is_pattern = 1
         return matrix
 
+    def prim(self) -> Any:
+        matrix = self.grid
+        width = self.config['WIDTH']
+        height = self.config['HEIGHT']
 
+        start_x, start_y = self.config['ENTRY']
+        start = matrix[start_y][start_x]
+        start.is_visited = 1
 
-    @staticmethod
-    def def_unvisited_neighbors(matrix) -> list:
-        height = len(matrix)
-        width = len(matrix[0])
-        frontiers = []
+        visited = {(start_x, start_y)}
+        frontier: set[tuple[int, int]] = set()
 
+        def add_frontiers(x: int, y: int) -> None:
+            for dx, dy, _, _ in DIRECTIONS.values():
+                nx, ny = x + dx, y + dy
+                if not (0 <= nx < width and 0 <= ny < height):
+                    continue
+                cell = matrix[ny][nx]
+                if cell.is_pattern or (nx, ny) in visited:
+                    continue
+                cell.is_frontier = 1
+                frontier.add((nx, ny))
 
-        i = 0
-        while i < height:
-            j = 0
-            while j < width:
-                if j + 1 < width:
-                    if matrix[i][j + 1].is_visited and matrix[i][j + 1].is_pattern == 0:
-                        if matrix[i][j].is_visited == 0:
-                            matrix[i][j].is_frontier = 1
-                            frontiers.append(matrix[i][j].cords)
-                if j > 0:
-                    if matrix[i][j - 1].is_visited and matrix[i][j - 1].is_pattern == 0:
-                        if matrix[i][j].is_visited == 0:
-                            matrix[i][j].is_frontier = 1
-                            frontiers.append(matrix[i][j].cords)
+        add_frontiers(start_x, start_y)
 
-                if i + 1 < height:
-                    if matrix[i + 1][j].is_visited and matrix[i + 1][j].is_pattern == 0:
-                        if matrix[i][j].is_visited == 0:
-                            matrix[i][j].is_frontier = 1
-                            frontiers.append(matrix[i][j].cords)
+        while frontier:
+            x, y = self.rng.choice(tuple(frontier))
+            frontier.remove((x, y))
 
-                if i > 0:
-                    if matrix[i - 1][j].is_visited and matrix[i - 1][j].is_pattern == 0:
-                        if matrix[i][j].is_visited == 0:
-                            matrix[i][j].is_frontier = 1
-                            frontiers.append(matrix[i][j].cords)
-                j = j + 1
-            i = i + 1
-        return frontiers
+            cell = matrix[y][x]
+            visited_neighbors = [
+                matrix[ny][nx]
+                for dx, dy, _, _ in DIRECTIONS.values()
+                if 0 <= (nx := x + dx) < width
+                and 0 <= (ny := y + dy) < height
+                and (nx, ny) in visited
+            ]
 
+            if not visited_neighbors:
+                continue
 
+            self.open_wall(cell, self.rng.choice(visited_neighbors))
+            cell.is_visited = 1
+            cell.is_frontier = 0
+            visited.add((x, y))
+            add_frontiers(x, y)
 
+        if not self.config['PERFECT']:
+            self.braid(matrix)
 
-    @staticmethod
-    def def_visited_neighbors(cords, matrix) -> list:
-        height = len(matrix)
-        width = len(matrix[0])
-        cord_x, cord_y = cords
-        visited_neighbors = []
-
-        i = 0
-        while i < height:
-            j = 0
-            while j < width:
-                if j + 1 < width:
-                    if cord_y == i and cord_x == j + 1:
-                        if matrix[i][j].is_visited and matrix[i][j].is_pattern == 0:
-                            visited_neighbors.append(matrix[i][j].cords)
-                if j > 0:
-                    if cord_y == i and cord_x == j - 1:
-                        if matrix[i][j].is_visited and matrix[i][j].is_pattern == 0:
-                            visited_neighbors.append(matrix[i][j].cords)
-                if i + 1 < height:
-                    if cord_y == i + 1 and cord_x == j:
-                        if matrix[i][j].is_visited and matrix[i][j].is_pattern == 0:
-                            visited_neighbors.append(matrix[i][j].cords)
-                if i > 0:
-                    if i - 1 == cord_y and cord_x == j:
-                        if matrix[i][j].is_visited and matrix[i][j].is_pattern == 0:
-                            visited_neighbors.append(matrix[i][j].cords)
-
-                j = j + 1
-            i = i + 1
-        return visited_neighbors
-
-
-    @staticmethod
-    def mark_visited(matrix, cords):
-        cord_x, cord_y = cords
-        for col in matrix:
-            for row in col:
-                x, y = row.cords
-                if x == cord_x and y == cord_y:
-                    row.is_visited = 1
-                    row.is_frontier = 0
-
-    @staticmethod
-    def remove_wall_aux(node, side, matrix):
-        x, y = node
-
-        for row in matrix:
-            for node in row:
-                node_x, node_y = node.cords
-                if node_x == x and node_y == y:
-                    node.walls -= side
-        
-
-    def remove_wall(self, current: Cell, neighbor: Cell, matrix: list):
-        curr_x, curr_y = current
-        neigh_x, neigh_y = neighbor
-
-        if neigh_x == curr_x + 1:
-            self.remove_wall_aux(current, Wall.EAST.value, matrix) 
-            self.remove_wall_aux(neighbor, Wall.WEST.value, matrix)
-        elif neigh_x == curr_x -1:
-            self.remove_wall_aux(current, Wall.WEST.value, matrix) 
-            self.remove_wall_aux(neighbor, Wall.EAST.value, matrix)
-        elif neigh_y == curr_y + 1:
-            self.remove_wall_aux(current, Wall.SOUTH.value, matrix) 
-            self.remove_wall_aux(neighbor, Wall.NORTH.value, matrix)
-        elif neigh_y == curr_y - 1:
-            self.remove_wall_aux(current, Wall.NORTH.value, matrix) 
-            self.remove_wall_aux(neighbor, Wall.SOUTH.value, matrix)            
-
-        
-
-
-    def prim(self):
-        matrix = list(self.grid)
-        row = self.rng.choice(matrix)
-
-        while True:
-            start = random.choice(row)
-            if not start.is_pattern:
-                break
-        
-        self.mark_visited(matrix, start.cords)
-        
-        frontiers = self.def_unvisited_neighbors(matrix)
-
-        while len(frontiers) > 0:
-            current = frontiers.pop(self.rng.randint(0, len(frontiers) - 1))
-
-            visited_neighbors = self.def_visited_neighbors(current, matrix)
-
-            if len(visited_neighbors) > 0:
-                neighbor = visited_neighbors.pop(random.randint(0, len(visited_neighbors) - 1))
-
-                self.remove_wall(current, neighbor, matrix)
-
-                self.mark_visited(matrix, current)
-                frontiers = self.def_unvisited_neighbors(matrix)      
         return matrix
-
-
-
-
 
     @staticmethod
     def open_wall(cell: Cell, neighbor: Cell) -> None:
@@ -278,7 +193,7 @@ class MazeGenerator():
                     neighbors.append(neighbor)
         return neighbors
 
-    def dfs(self) -> list[list[Cell]]:
+    def dfs(self) -> Any:
         """Build the maze with a depth-first search.
 
         Walk to a random unvisited neighbour, opening the wall; when
@@ -354,39 +269,10 @@ class MazeGenerator():
                     return False
         return True
 
-    # def solve(self, matrix: list[list[Cell]]) -> str:
-    #     """Find the shortest path from ENTRY to EXIT (breadth-first search).
-
-    #     Visits the nearest cells first, so the first path that reaches a
-    #     cell is the shortest one. self.solution gets the cells of the path.
-
-    #     Returns:
-    #         The path as N, E, S, W letters ('' if the exit is unreachable).
-    #     """
-    #     entry = self.config['ENTRY']
-    #     paths = {entry: ''}  # cell -> letters to go there from the entry
-    #     queue = [entry]
-    #     while queue:
-    #         x, y = queue.pop(0)
-    #         for letter, (dx, dy, wall, _) in DIRECTIONS.items():
-    #             neighbor = (x + dx, y + dy)
-    #             is_open = not matrix[y][x].walls & wall
-    #             if is_open and neighbor not in paths:
-    #                 paths[neighbor] = paths[(x, y)] + letter
-    #                 queue.append(neighbor)
-    #     path = paths.get(self.config['EXIT'], '')
-
-    #     # follow the letters from the entry to list the cells of the path
-    #     x, y = entry
-    #     self.solution = [entry]
-    #     for letter in path:
-    #         dx, dy, _, _ = DIRECTIONS[letter]
-    #         x, y = x + dx, y + dy
-    #         self.solution.append((x, y))
-    #     return path
-
     def solve(self, matrix: list[list[Cell]]) -> str:
-        """Find the shortest path and mark its cells as part of the solution."""
+        """
+        Find the shortest path and mark its cells as part of the solution.
+        """
 
         entry = self.config['ENTRY']
         exit_ = self.config['EXIT']
