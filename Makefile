@@ -1,6 +1,6 @@
 install:
-	python3 -m venv .venv
-	.venv/bin/pip install -r requirements.txt
+	uv venv .venv
+	uv pip install -r requirements.txt
 
 run:
 	.venv/bin/python a_maze_ing.py config.txt
