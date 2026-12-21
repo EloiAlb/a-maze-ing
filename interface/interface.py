@@ -270,24 +270,6 @@ class Interface():
                         self.wall_color
                     )
 
-    def draw_solution(self, window: dict, layout: dict, matrix: list) -> None:
-        """Find the maze solution, mark its cells, and redraw the scene.
-
-        Args:
-            window: MiniLibX instance and its connection and window pointers.
-            layout: Maze and window dimensions and drawing offsets.
-            matrix: Grid of maze cells to solve and render.
-
-        Returns:
-            None.
-        """
-        self.maze.solve(matrix)
-
-        for x, y in self.maze.solution:
-            matrix[y][x].is_solution = True
-
-        self.draw_scene(window, layout, matrix)
-
     def draw_scene(self, window: dict, layout: dict, matrix: list) -> None:
         """Redraw the window background, maze, and keyboard-control menu.
 

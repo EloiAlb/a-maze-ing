@@ -2,7 +2,6 @@
 
 import random
 import sys
-from enum import Enum
 from typing import Any
 
 # direction -> (dx, dy, wall of the cell, wall of the neighbour)
@@ -15,14 +14,6 @@ DIRECTIONS = {
 }
 
 
-class Wall(Enum):
-    """Bit values representing the four walls of a maze cell."""
-    NORTH = 1
-    EAST = 2
-    SOUTH = 4
-    WEST = 8
-
-
 class Cell():
     """Store a maze cell's walls, coordinates, and generation state."""
     walls = 15
@@ -30,8 +21,6 @@ class Cell():
     is_pattern = 0
     is_visited = 0
     is_frontier = 0
-    is_entry = 0,
-    is_exit = 0
     is_solution = 0
 
 
