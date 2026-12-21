@@ -34,11 +34,14 @@ make lint       # flake8 and mypy
 make clean      # remove the caches
 ```
 
-To use another configuration file:
+To start the program without `make`, activate the virtual environment first:
 
 ```bash
-.venv/bin/python a_maze_ing.py my_config.txt
+source .venv/bin/activate
+python3 a_maze_ing.py config.txt
 ```
+
+Replace `config.txt` with another file name to use another configuration.
 
 Keys, in the window:
 
