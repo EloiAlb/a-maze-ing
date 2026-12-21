@@ -281,25 +281,6 @@ class Interface():
         Returns:
             None.
         """
-        self.draw_rectangle(
-            window['mlx'],
-            window['mlx_ptr'],
-            window['window_ptr'],
-            0,
-            0,
-            layout['win_w'],
-            layout['win_h'],
-            Colors.FOREST_GREEN.value)
-
-        self.draw_rectangle(
-            window['mlx'],
-            window['mlx_ptr'],
-            window['window_ptr'],
-            layout['offset_x'],
-            layout['offset_y'],
-            layout['maze_w'],
-            layout['maze_h'],
-            Colors.BLACK.value)
 
         self.draw_maze(window, layout, matrix)
 
