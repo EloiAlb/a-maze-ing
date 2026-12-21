@@ -22,12 +22,12 @@ Features:
 
 ## Instructions
 
-Requirements: Linux with a graphical display, Python 3.11 or later (needed by
+Requirements: Linux with a graphical display, uv, Python 3.11 or later (needed by
 the pinned version of flake8), and the system library `libxcb-keysyms1`, used
 by the MiniLibX.
 
 ```bash
-make install    # create .venv and install the dependencies
+make install    # create .venv and install the dependencies with uv
 make run        # start the program with config.txt
 make debug      # start it in pdb, the Python debugger
 make lint       # flake8 and mypy
@@ -200,8 +200,8 @@ display on one side and the configuration and generation on the other, and
 expected to finish the display first, around 12 December.
 
 The display took longer than expected, and we added steps along the way: the
-split into two packages, the boards with several routes, and the move from uv
-to pip. How it went:
+split into two packages, the boards with several routes, and the move from pip
+to uv. How it went:
 
 | Dates | Work |
 
@@ -220,7 +220,7 @@ What worked well:
 
 What could be improved:
 
-- choosing the tools together from the start, instead of changing from uv to pip
+- choosing the tools together from the start, instead of changing from pip to uv
   near the end;
 - the speed of the display: the window is drawn pixel by pixel, which takes a few
   seconds.
@@ -231,7 +231,7 @@ instead.
 
 ### Tools
 
-Git and GitHub, pip and venv, flake8, mypy, pdb, pydantic (validation of the
+Git and GitHub, uv and venv, flake8, mypy, pdb, pydantic (validation of the
 configuration), and the `maze_analyzer.py` script given by the subject.
 
 ## Resources
