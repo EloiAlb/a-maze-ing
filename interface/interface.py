@@ -63,9 +63,9 @@ class Interface():
             'maze_h': 0,
             'win_w': 0,
             'win_h': 0,
-            'offset_x': 10,
-            'offset_y': 10,
-            'cell_size': 50,
+            'offset_x': 0,
+            'offset_y': 0,
+            'cell_size': 40,
             'wall_px': 5,
         }
 
@@ -394,6 +394,15 @@ class Interface():
         window['mlx'].mlx_loop_exit(window['mlx_ptr'])
         return 0
 
+    def release(self, window: dict) -> None:
+        window['mlx'].mlx_destroy_window(
+            window['mlx_ptr'],
+            window['window_ptr'],
+        )
+        window['mlx'].mlx_release(window['mlx_ptr'])
+
+
+
     def run(self) -> None:
         """Create the window, register event handlers,
             and run the display loop.
@@ -426,8 +435,5 @@ class Interface():
             )
 
         window['mlx'].mlx_loop(window['mlx_ptr'])
-        window['mlx'].mlx_destroy_window(
-            window['mlx_ptr'],
-            window['window_ptr'],
-        )
-        window['mlx'].mlx_release(window['mlx_ptr'])
+
+        self.release(window)
