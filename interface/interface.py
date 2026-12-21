@@ -401,8 +401,6 @@ class Interface():
         )
         window['mlx'].mlx_release(window['mlx_ptr'])
 
-
-
     def run(self) -> None:
         """Create the window, register event handlers,
             and run the display loop.
