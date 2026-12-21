@@ -28,8 +28,9 @@ class Interface():
     def randomize_colors(self) -> None:
         """Choose distinct display colors for maze cells and walls.
 
-        Reserved colors for the entry and exit, pattern, and background are excluded.
-        The chosen colors are stored in ``node_colors`` and ``wall_color``.
+        Reserved colors for the entry and exit, pattern, and background
+        are excluded. The chosen colors are stored in ``node_colors``
+        and ``wall_color``.
 
         Returns:
             None.
@@ -52,7 +53,8 @@ class Interface():
         """Calculate maze dimensions, window dimensions, and drawing offsets.
 
         Returns:
-            A dictionary containing the maze and window sizes, offsets, cell size,
+            A dictionary containing the maze and window sizes, offsets,
+            cell size,
             and wall thickness.
         """
         config: dict = self.maze.config
@@ -124,7 +126,8 @@ class Interface():
         Args:
             window: MiniLibX instance and its connection and window pointers.
             layout: Window layout containing its dimensions.
-            matrix: Maze grid; accepted for consistency with the drawing methods.
+            matrix: Maze grid; accepted for consistency
+            with the drawing methods.
 
         Returns:
             None.
@@ -145,7 +148,8 @@ class Interface():
             layout: Layout containing the window width and height.
 
         Returns:
-            A dictionary containing the MiniLibX instance and its connection and
+            A dictionary containing the MiniLibX instance
+            and its connection and
             window pointers.
         """
         window = {}
@@ -194,8 +198,8 @@ class Interface():
 
         Args:
             window: MiniLibX instance and its connection and window pointers.
-            layout: Maze dimensions, drawing offsets, cell size, and wall thickness.
-            matrix: Grid of maze cells to render.
+            layout: Maze dimensions, drawing offsets, cell size,
+            and wall thickness. matrix: Grid of maze cells to render.
 
         Returns:
             None.
@@ -349,7 +353,8 @@ class Interface():
     def handle_command(self, command: int, context: dict) -> int:
         """Handle a keyboard command from the MiniLibX event loop.
 
-        Command codes 49, 50, 51, and 52 regenerate the maze, toggle the solution,
+        Command codes 49, 50, 51, and 52 regenerate the maze,
+        toggle the solution,
         randomize colors, and close the application, respectively.
 
         Args:
@@ -407,7 +412,8 @@ class Interface():
         return 0
 
     def run(self) -> None:
-        """Create the window, register event handlers, and run the display loop.
+        """Create the window, register event handlers,
+            and run the display loop.
 
         Returns:
             None.

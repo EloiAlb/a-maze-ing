@@ -45,7 +45,8 @@ class MazeGenerator():
                 and whether the maze must be perfect.
 
         Raises:
-            ValueError: If the maze is too small or an endpoint lies in the "42"
+            ValueError: If the maze is too small or an
+            endpoint lies in the "42"
                 pattern.
         """
         self.config = config
@@ -113,7 +114,8 @@ class MazeGenerator():
             matrix: Grid of cells to mark.
 
         Returns:
-            The same grid, with pattern cells marked when the maze is large enough.
+            The same grid, with pattern cells marked
+            when the maze is large enough.
         """
         if config['WIDTH'] >= 9 and config['HEIGHT'] >= 7:
             x = config['WIDTH'] // 2
