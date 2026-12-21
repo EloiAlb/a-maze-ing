@@ -1,3 +1,4 @@
+import os
 import sys
 
 from interface import Interface
@@ -16,6 +17,10 @@ def main() -> None:
         maze = MazeGenerator(config)
     except (ConfigError, ValueError) as error:
         print(f"Error in {sys.argv[1]}:\n{error}", file=sys.stderr)
+        sys.exit(1)
+    if not os.environ.get("DISPLAY"):
+        print("Error: no graphical display found, cannot open the window",
+              file=sys.stderr)
         sys.exit(1)
     Interface(maze).run()
 

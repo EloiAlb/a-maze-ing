@@ -347,6 +347,7 @@ class Interface():
             An integer status for the event callback; zero means continue.
         """
         if command == 49:
+            self.solution_visible = False
             if self.maze.config['ALGORITHM'] == 'prim':
                 context['matrix'] = self.maze.prim()
             else:
