@@ -120,36 +120,68 @@ one.
 ## Reusable code
 
 The `mazegen/` folder does not depend on the display or on the configuration
-file. It is available as a package at the root of the repository:
+file. It is available as a package at the root of the repository, ready to be
+installed in another project. The full documentation is in
+[mazegen/README.md](mazegen/README.md), and it is also included in the package.
 
-```bash
-pip install mazegen-1.0.0-py3-none-any.whl
-```
+### Build the package (optional)
 
-```python
-from mazegen import MazeGenerator
-
-generator = MazeGenerator({
-    "WIDTH": 20, "HEIGHT": 15,          # size
-    "ENTRY": (0, 0), "EXIT": (19, 14),
-    "PERFECT": True,
-    "SEED": 42,                         # None for a random maze
-    "OUTPUT_FILE": "maze.txt",
-})
-maze = generator.dfs()                  # or generator.prim()
-print(maze[0][0].walls)                 # closed walls of the cell x=0, y=0
-print(generator.solve(maze))            # shortest path, as letters
-print(generator.solution)               # shortest path, as (x, y) cells
-```
-
-The full documentation is in [mazegen/README.md](mazegen/README.md), and it is
-also included in the package.
-
-To build the package again from the sources:
+The `.whl` file is already in the repository. To build it again from the
+sources, at the root of the repository:
 
 ```bash
 make install
 .venv/bin/python -m build --outdir .
+```
+
+### Use it in another project
+
+1. Create an empty project with its own virtual environment, and install the
+   package (replace `path/to` with the location of this repository):
+
+```bash
+mkdir demo && cd demo
+python3 -m venv venv
+source venv/bin/activate
+pip install path/to/mazegen-1.0.0-py3-none-any.whl
+```
+
+2. Create a file `test.py`:
+
+```python
+from mazegen import MazeGenerator
+
+config = {
+    "WIDTH": 12,                  # size
+    "HEIGHT": 8,
+    "ENTRY": (0, 0),
+    "EXIT": (11, 7),
+    "PERFECT": True,              # False: several routes
+    "SEED": 7,                    # None: random maze
+    "OUTPUT_FILE": "maze.txt",
+}
+
+generator = MazeGenerator(config)
+maze = generator.dfs()            # or generator.prim()
+generator.write_output(maze)      # write the maze in OUTPUT_FILE
+
+print(maze[0][0].walls)           # closed walls of the cell x=0, y=0
+print(generator.solve(maze))      # shortest path, as letters
+print(generator.solution)         # shortest path, as (x, y) cells
+```
+
+3. Run it, then check the maze with the script given by the subject:
+
+```bash
+python test.py
+cat maze.txt
+python path/to/maze_analyzer.py maze.txt
+```
+
+4. Leave the virtual environment:
+
+```bash
+deactivate
 ```
 
 ## Team and project management
